@@ -1,0 +1,76 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createProgram,
+  fetchProgramById,
+  fetchProgramFormOptions,
+  fetchProgramReport,
+  fetchPrograms,
+  updateProgram,
+} from "@/modules/programs/services/programService";
+
+export const programKeys = {
+  all: ["programs"],
+  lists: () => [...programKeys.all, "list"],
+  list: (filters) => [...programKeys.lists(), filters],
+  details: () => [...programKeys.all, "detail"],
+  detail: (id) => [...programKeys.details(), id],
+  formOptions: () => [...programKeys.all, "form-options"],
+  report: (id) => [...programKeys.all, "report", id],
+};
+
+export function useProgramFormOptions() {
+  return useQuery({
+    queryKey: programKeys.formOptions(),
+    queryFn: fetchProgramFormOptions,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+export function usePrograms(filters, options = {}) {
+  return useQuery({
+    queryKey: programKeys.list(filters),
+    queryFn: () => fetchPrograms(filters),
+    placeholderData: (previous) => previous,
+    ...options,
+  });
+}
+
+export function useProgram(id) {
+  return useQuery({
+    queryKey: programKeys.detail(id),
+    queryFn: () => fetchProgramById(id),
+    enabled: Boolean(id),
+  });
+}
+
+export function useProgramReport(id) {
+  return useQuery({
+    queryKey: programKeys.report(id),
+    queryFn: () => fetchProgramReport(id),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCreateProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createProgram,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: programKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateProgram,
+    onSuccess: (program) => {
+      queryClient.invalidateQueries({ queryKey: programKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: programKeys.detail(program._id) });
+      queryClient.invalidateQueries({ queryKey: programKeys.report(program._id) });
+    },
+  });
+}

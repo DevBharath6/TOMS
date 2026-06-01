@@ -1,0 +1,86 @@
+---
+alwaysApply: true
+---
+
+# TOMS Project Rules
+
+## Project Overview
+
+Training Operations Management System (TOMS)
+
+## Tech Stack
+
+Frontend:
+- React
+- Vite
+- JavaScript
+- Tailwind CSS
+- shadcn/ui
+- React Query
+- React Hook Form
+- Zod
+
+Backend:
+- Node.js
+- Express.js
+- MongoDB Atlas
+- JWT Authentication
+- Cloudinary
+
+## Architecture Rules
+
+- Follow the documents inside the /docs folder.
+- Do not create new architecture without checking existing docs.
+- Program is the central business entity.
+- Sessions are the core operational entity.
+- Use module-based backend architecture.
+- Use feature-based frontend architecture.
+
+## Frontend Rules
+
+- Use functional components only.
+- Use React Query for API data.
+- Use Context API only for authentication and theme.
+- Do not use Redux.
+- Use shadcn/ui components whenever possible.
+- Use Tailwind CSS for styling.
+- Create reusable components.
+- Mobile responsive design is required.
+
+## Backend Rules
+
+- Follow REST API conventions.
+- Keep controllers thin.
+- Put business logic inside services.
+- Use async/await.
+- Use proper error handling.
+- Validate all incoming requests.
+
+## Database Rules
+
+- Follow DATABASE_SCHEMA_v1.md exactly.
+- Use MongoDB Atlas.
+- Use Mongoose models.
+- Use timestamps in all collections.
+
+## Code Quality Rules
+
+- Keep files small and modular.
+- Avoid duplicate code.
+- Use meaningful naming conventions.
+- Generate production-ready code.
+- Do not generate placeholder implementations unless requested.
+
+## Reference Documents
+
+Always consult:
+
+docs/TOMS_SRD_v1.md
+
+docs/DATABASE_SCHEMA_v1.md
+
+docs/API_SPECIFICATION_v1.md
+
+docs/FRONTEND_ARCHITECTURE_v1.md
+
+docs/PROJECT_STRUCTURE_v1.md

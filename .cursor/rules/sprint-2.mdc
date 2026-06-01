@@ -1,0 +1,161 @@
+---
+description: Sprint 2 Clients and Programs Module
+alwaysApply: false
+---
+
+# Current Sprint
+
+Sprint 2
+
+Modules:
+
+- Clients
+- Programs
+
+---
+
+# Sprint Goal
+
+Replace the current Programs_Execution Excel sheet with a structured web application.
+
+Operations should be able to:
+
+- Create Clients
+- Manage Clients
+- Create Programs
+- Assign Trainers
+- Track Progress
+- Track Hours
+- View Program Details
+
+---
+
+# Backend Modules
+
+Implement:
+
+clients
+
+programs
+
+Follow:
+
+DATABASE_SCHEMA_v1.md
+
+API_SPECIFICATION_v1.md
+
+PROJECT_STRUCTURE_v1.md
+
+---
+
+# Frontend Modules
+
+Implement:
+
+modules/clients
+
+modules/programs
+
+Follow:
+
+FRONTEND_ARCHITECTURE_v1.md
+
+---
+
+# Clients Module
+
+Pages:
+
+- Clients List
+- Client Details
+
+Features:
+
+- Create Client
+- Edit Client
+- View Client Programs
+
+Fields:
+
+- Client Name
+- Location
+- Coordinator Name
+- Coordinator Email
+- Coordinator Phone
+- Status
+
+---
+
+# Programs Module
+
+Pages:
+
+- Programs List
+- Create Program
+- Program Details
+
+Tabs:
+
+- Overview
+- Sessions
+- Runbooks
+- Reports
+
+Fields:
+
+- Program Name
+- Client
+- Skillset
+- Mode
+- Student Count
+- Start Date
+- End Date
+- Committed Hours
+- Trainer
+
+---
+
+# UI Rules
+
+Use:
+
+- shadcn/ui
+- React Hook Form
+- Zod
+- React Query
+
+All tables must support:
+
+- Search
+- Filter
+- Pagination
+
+---
+
+# Do Not Build Yet
+
+- Sessions
+- Calendar
+- Rooms
+- Runbooks
+- Reports
+- Leave Requests
+- Student Portal
+
+These belong to later sprints.
+
+---
+
+# Sprint Completion Criteria
+
+✓ Client CRUD works
+
+✓ Program CRUD works
+
+✓ Program Detail Page works
+
+✓ Trainer Assignment works
+
+✓ Search works
+
+✓ Filters work

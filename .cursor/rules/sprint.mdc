@@ -1,0 +1,280 @@
+---
+description: Sprint 1 Authentication and Foundation Setup
+alwaysApply: false
+---
+
+# Current Sprint
+
+Sprint 1 - Authentication & Foundation Setup
+
+Only work on Sprint 1 tasks unless explicitly instructed otherwise.
+
+---
+
+# Sprint Goal
+
+Build the project foundation and authentication system.
+
+The application should support:
+
+- User Login
+- JWT Authentication
+- Protected Routes
+- Role-Based Access Control
+- Dashboard Skeleton
+- Sidebar Layout
+- Navbar Layout
+
+No other business modules should be implemented yet.
+
+---
+
+# Allowed Modules
+
+Frontend:
+
+- auth
+- dashboard
+- layouts
+- router
+
+Backend:
+
+- auth
+- users
+- middleware
+- config
+
+---
+
+# Frontend Tasks
+
+## Authentication
+
+Create:
+
+- Login Page
+- Auth Context
+- Protected Route
+- Role Guard
+
+Features:
+
+- Login Form
+- JWT Storage
+- Logout
+- Auto Redirect
+
+---
+
+## Layout System
+
+Create:
+
+- Sidebar
+- Navbar
+- Page Container
+- Dashboard Layout
+- Trainer Layout
+- Auth Layout
+
+Requirements:
+
+- Responsive
+- Mobile Friendly
+- Tailwind CSS
+- shadcn/ui Components
+
+---
+
+## Dashboard
+
+Create only a placeholder dashboard.
+
+Example cards:
+
+- Active Programs
+- Today's Sessions
+- Available Trainers
+- Available Rooms
+
+Data can be mocked temporarily.
+
+Do NOT build reports.
+
+Do NOT build analytics.
+
+---
+
+# Backend Tasks
+
+## User Model
+
+Follow:
+
+DATABASE_SCHEMA_v1.md
+
+Fields:
+
+- firstName
+- lastName
+- email
+- password
+- role
+- isActive
+
+Use:
+
+- Mongoose
+- timestamps
+
+---
+
+## Authentication Module
+
+Create:
+
+- auth.routes.js
+- auth.controller.js
+- auth.service.js
+- auth.validation.js
+
+Endpoints:
+
+POST /api/v1/auth/login
+
+GET /api/v1/auth/me
+
+POST /api/v1/auth/change-password
+
+Follow:
+
+API_SPECIFICATION_v1.md
+
+---
+
+## JWT
+
+Requirements:
+
+- Access Token
+- JWT Middleware
+- Role Middleware
+
+Roles:
+
+- super_admin
+- operations
+- trainer
+- sales
+
+---
+
+## Password Security
+
+Use:
+
+bcryptjs
+
+Requirements:
+
+- Hash passwords
+- Compare passwords securely
+
+Never store plain passwords.
+
+---
+
+# Project Structure Rules
+
+Frontend:
+
+src/
+
+app/
+modules/
+components/
+hooks/
+context/
+services/
+utils/
+
+Backend:
+
+src/
+
+config/
+modules/
+models/
+middlewares/
+utils/
+
+Follow:
+
+FRONTEND_ARCHITECTURE_v1.md
+
+PROJECT_STRUCTURE_v1.md
+
+---
+
+# Code Quality Rules
+
+- Use async/await
+- Use ES Modules
+- Use meaningful naming
+- Keep controllers thin
+- Put business logic in services
+- Use centralized error handling
+- No duplicate code
+
+---
+
+# Do NOT Build
+
+Do NOT generate:
+
+- Clients Module
+- Programs Module
+- Trainers Module
+- Rooms Module
+- Sessions Module
+- Runbooks Module
+- Reports Module
+- Leave Module
+- Student Portal
+
+These belong to later sprints.
+
+---
+
+# Completion Criteria
+
+Sprint 1 is complete when:
+
+Backend:
+
+✓ MongoDB Connected
+
+✓ User Model Created
+
+✓ Login API Working
+
+✓ JWT Middleware Working
+
+✓ Role Middleware Working
+
+Frontend:
+
+✓ Login Page Working
+
+✓ Auth Context Working
+
+✓ Protected Routes Working
+
+✓ Sidebar Layout Created
+
+✓ Navbar Layout Created
+
+✓ Dashboard Skeleton Created
+
+Only after all Sprint 1 tasks are complete should the project move to Sprint 2.

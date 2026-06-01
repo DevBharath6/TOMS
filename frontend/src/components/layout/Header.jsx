@@ -1,0 +1,35 @@
+import { Menu } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import UserMenu from "./UserMenu";
+
+export default function Header({ title, description, onMenuClick }) {
+  return (
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-md md:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="shrink-0 md:hidden"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+        <div className="min-w-0">
+          {title && (
+            <h1 className="truncate text-sm font-semibold tracking-tight md:text-base">
+              {title}
+            </h1>
+          )}
+          {description && (
+            <p className="hidden truncate text-xs text-muted-foreground sm:block">
+              {description}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <UserMenu />
+    </header>
+  );
+}
