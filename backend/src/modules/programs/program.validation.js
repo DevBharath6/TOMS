@@ -1,11 +1,55 @@
 import mongoose from "mongoose";
 import { ApiError } from "../../utils/ApiError.js";
-import { PROGRAM_MODES, PROGRAM_STATUSES } from "../../models/Program.model.js";
+import {
+  PROGRAM_MODES,
+  PROGRAM_STATUSES,
+  DELIVERY_UNITS,
+  SESSION_FREQUENCIES,
+} from "../../models/Program.model.js";
 
 const parsePositiveInt = (value, fallback, max) => {
   const parsed = Number.parseInt(value, 10);
   if (Number.isNaN(parsed) || parsed < 1) return fallback;
   return Math.min(parsed, max);
+};
+
+const normalizeFilterValue = (value) => {
+  if (!value || value === "all") return "";
+  return String(value).trim();
+};
+
+const parseDateArray = (dates) => {
+  if (!dates) return [];
+  if (!Array.isArray(dates)) return [];
+  return dates
+    .filter(Boolean)
+    .map((d) => new Date(d))
+    .filter((d) => !Number.isNaN(d.getTime()));
+};
+
+const validateWorkingDays = (workingDays, errors) => {
+  if (workingDays === undefined) return;
+
+  if (typeof workingDays !== "object" || workingDays === null) {
+    errors.push("Working days must be an object");
+    return;
+  }
+
+  const dayKeys = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+  ];
+
+  const hasActiveDay = dayKeys.some((key) => workingDays[key] === true);
+
+  if (!hasActiveDay) {
+    errors.push("At least one working day must be enabled");
+  }
 };
 
 export const validateProgramId = (req, _res, next) => {
@@ -19,6 +63,7 @@ export const validateListPrograms = (req, _res, next) => {
   try {
     req.query.page = parsePositiveInt(req.query.page, 1, 1000);
     req.query.limit = parsePositiveInt(req.query.limit, 10, 100);
+    req.query.status = normalizeFilterValue(req.query.status);
 
     if (req.query.status && !PROGRAM_STATUSES.includes(req.query.status)) {
       throw new ApiError(400, "Invalid status filter");
@@ -74,9 +119,34 @@ const validateProgramBody = (body, { isUpdate = false } = {}) => {
     if (!body.startDate) errors.push("Start date is required");
   }
 
-  if (!isUpdate || body.endDate !== undefined) {
-    if (!body.endDate) errors.push("End date is required");
+  const deliveryUnit = body.deliveryUnit || "hours";
+
+  if (body.deliveryUnit !== undefined && !DELIVERY_UNITS.includes(body.deliveryUnit)) {
+    errors.push("Invalid delivery unit");
   }
+
+  if (!isUpdate || body.commitmentValue !== undefined) {
+    const commitment = Number(body.commitmentValue ?? body.committedHours);
+    if (Number.isNaN(commitment) || commitment <= 0) {
+      errors.push("Commitment value must be greater than zero");
+    }
+  }
+
+  if (
+    deliveryUnit !== "months" &&
+    (!isUpdate || body.dailyAllocation !== undefined)
+  ) {
+    const allocation = Number(body.dailyAllocation);
+    if (Number.isNaN(allocation) || allocation <= 0) {
+      errors.push("Daily allocation must be greater than zero");
+    }
+  }
+
+  if (body.sessionFrequency !== undefined && !SESSION_FREQUENCIES.includes(body.sessionFrequency)) {
+    errors.push("Invalid session frequency");
+  }
+
+  validateWorkingDays(body.workingDays, errors);
 
   if (body.startDate && body.endDate) {
     const start = new Date(body.startDate);
@@ -84,23 +154,41 @@ const validateProgramBody = (body, { isUpdate = false } = {}) => {
     if (end < start) errors.push("End date must be on or after start date");
   }
 
-  if (!isUpdate || body.committedHours !== undefined) {
-    const hours = Number(body.committedHours);
-    if (Number.isNaN(hours) || hours < 1) errors.push("Committed hours must be at least 1");
-  }
-
-  if (body.primaryTrainerId !== undefined && body.primaryTrainerId !== null && body.primaryTrainerId !== "") {
+  if (
+    body.primaryTrainerId !== undefined &&
+    body.primaryTrainerId !== null &&
+    body.primaryTrainerId !== ""
+  ) {
     if (!mongoose.Types.ObjectId.isValid(body.primaryTrainerId)) {
       errors.push("Invalid primary trainer");
     }
   }
 
-  if (body.status !== undefined && !PROGRAM_STATUSES.includes(body.status)) {
+  const writableStatuses = [
+    "planned",
+    "in_progress",
+    "on_hold",
+    "delayed",
+    "completed",
+    "cancelled",
+  ];
+
+  if (body.status !== undefined && !writableStatuses.includes(body.status)) {
     errors.push("Invalid status value");
   }
 
   if (errors.length) {
     throw new ApiError(400, "Validation failed", errors);
+  }
+
+  if (body.holidayDates !== undefined) {
+    body.holidayDates = parseDateArray(body.holidayDates);
+  }
+  if (body.clientHolidayDates !== undefined) {
+    body.clientHolidayDates = parseDateArray(body.clientHolidayDates);
+  }
+  if (body.trainerLeaveDates !== undefined) {
+    body.trainerLeaveDates = parseDateArray(body.trainerLeaveDates);
   }
 };
 
@@ -127,4 +215,40 @@ export const validateAssignTrainer = (req, _res, next) => {
     return next(new ApiError(400, "Valid trainer id is required"));
   }
   next();
+};
+
+export const validateCalculatePlan = (req, _res, next) => {
+  try {
+    const { deliveryUnit, commitmentValue, startDate, dailyAllocation } = req.body;
+
+    if (!deliveryUnit || !DELIVERY_UNITS.includes(deliveryUnit)) {
+      throw new ApiError(400, "Valid delivery unit is required");
+    }
+
+    if (!startDate) {
+      throw new ApiError(400, "Start date is required");
+    }
+
+    const commitment = Number(commitmentValue);
+    if (Number.isNaN(commitment) || commitment <= 0) {
+      throw new ApiError(400, "Commitment value must be greater than zero");
+    }
+
+    if (deliveryUnit !== "months") {
+      const allocation = Number(dailyAllocation);
+      if (Number.isNaN(allocation) || allocation <= 0) {
+        throw new ApiError(400, "Daily allocation must be greater than zero");
+      }
+    }
+
+    if (req.body.workingDays) {
+      const errors = [];
+      validateWorkingDays(req.body.workingDays, errors);
+      if (errors.length) throw new ApiError(400, "Validation failed", errors);
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
 };

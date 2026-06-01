@@ -13,7 +13,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import ProgramsTable from "@/modules/programs/components/ProgramsTable";
-import { programStatuses } from "@/modules/programs/validations/programSchema";
+import {
+  programStatuses,
+  programStatusLabels,
+} from "@/modules/programs/constants/programLabels";
 import { usePrograms, useProgramFormOptions } from "@/modules/programs/hooks/usePrograms";
 
 export default function ProgramsListPage() {
@@ -69,7 +72,7 @@ export default function ProgramsListPage() {
             <SelectItem value="all">All statuses</SelectItem>
             {programStatuses.map((s) => (
               <SelectItem key={s} value={s}>
-                {s.charAt(0).toUpperCase() + s.slice(1)}
+                {programStatusLabels[s]}
               </SelectItem>
             ))}
           </SelectContent>

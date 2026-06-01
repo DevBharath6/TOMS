@@ -38,6 +38,26 @@ export const getProgramById = asyncHandler(async (req, res) => {
   });
 });
 
+export const getProgramPlanner = asyncHandler(async (req, res) => {
+  const data = await programService.getProgramPlanner(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: "Program planner retrieved successfully",
+    data,
+  });
+});
+
+export const calculatePlan = asyncHandler(async (req, res) => {
+  const plan = await programService.calculatePlanPreview(req.body);
+
+  res.status(200).json({
+    success: true,
+    message: "Program plan calculated successfully",
+    data: { plan },
+  });
+});
+
 export const createProgram = asyncHandler(async (req, res) => {
   const program = await programService.createProgram(req.body, req.user._id);
 

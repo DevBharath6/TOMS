@@ -1,16 +1,27 @@
 import { Link } from "react-router-dom";
-import { Calendar, Clock, MapPin, User, Users } from "lucide-react";
+import { Calendar, MapPin, User, Users } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useProgramReport } from "@/modules/programs/hooks/usePrograms";
+import HealthBadge from "@/modules/programs/components/HealthBadge";
+import ProgressCard from "@/modules/programs/components/ProgressCard";
+import {
+  programStatusLabels,
+  formatCommitment,
+  formatDailyAllocation,
+  deliveryUnitLabels,
+} from "@/modules/programs/constants/programLabels";
 
 const statusVariant = {
+  planned: "secondary",
+  in_progress: "success",
+  on_hold: "warning",
+  delayed: "destructive",
+  completed: "outline",
+  cancelled: "destructive",
   upcoming: "secondary",
   running: "success",
-  completed: "outline",
   paused: "warning",
-  cancelled: "destructive",
 };
 
 function formatDate(date) {
@@ -18,8 +29,8 @@ function formatDate(date) {
 }
 
 export default function ProgramOverviewTab({ program }) {
-  const { data: report } = useProgramReport(program._id);
   const trainer = program.primaryTrainerId?.userId;
+  const deliveryUnit = program.deliveryUnit || "hours";
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -29,7 +40,12 @@ export default function ProgramOverviewTab({ program }) {
             <CardTitle className="text-base">Program overview</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">{program.skillset}</p>
           </div>
-          <Badge variant={statusVariant[program.status] || "secondary"}>{program.status}</Badge>
+          <div className="flex flex-col items-end gap-2">
+            <Badge variant={statusVariant[program.status] || "secondary"}>
+              {programStatusLabels[program.status] || program.status}
+            </Badge>
+            <HealthBadge health={program.programHealth} />
+          </div>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="flex gap-3">
@@ -74,14 +90,23 @@ export default function ProgramOverviewTab({ program }) {
               <p className="text-sm">
                 {formatDate(program.startDate)} — {formatDate(program.endDate)}
               </p>
+              <p className="text-xs text-muted-foreground">
+                Est. completion: {formatDate(program.estimatedCompletionDate)}
+              </p>
             </div>
           </div>
           <div className="flex gap-3">
-            <Clock className="mt-0.5 h-4 w-4 text-muted-foreground" />
+            <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
             <div>
-              <p className="text-xs text-muted-foreground">Hours</p>
+              <p className="text-xs text-muted-foreground">Delivery</p>
               <p className="text-sm">
-                {program.completedHours} / {program.committedHours} completed
+                {formatCommitment(program.commitmentValue, deliveryUnit)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {deliveryUnitLabels[deliveryUnit]}
+                {program.dailyAllocation && deliveryUnit !== "months"
+                  ? ` · ${formatDailyAllocation(program.dailyAllocation, deliveryUnit)}`
+                  : ""}
               </p>
             </div>
           </div>
@@ -94,39 +119,16 @@ export default function ProgramOverviewTab({ program }) {
         </CardContent>
       </Card>
 
-      <Card className="border-border/60">
-        <CardHeader>
-          <CardTitle className="text-base">Progress</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <div className="mb-2 flex justify-between text-sm">
-              <span className="text-muted-foreground">Completion</span>
-              <span className="font-medium">{report?.progressPercent ?? 0}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${report?.progressPercent ?? 0}%` }}
-              />
-            </div>
-          </div>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Committed</span>
-              <span>{program.committedHours}h</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Completed</span>
-              <span>{program.completedHours}h</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Remaining</span>
-              <span>{program.remainingHours}h</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <ProgressCard
+        deliveryUnit={deliveryUnit}
+        commitmentValue={program.commitmentValue}
+        completedValue={program.completedValue}
+        remainingValue={program.remainingValue}
+        progressPercentage={program.progressPercentage}
+        expectedProgress={program.expectedProgress}
+        dailyAllocation={program.dailyAllocation}
+        showExpected
+      />
     </div>
   );
 }

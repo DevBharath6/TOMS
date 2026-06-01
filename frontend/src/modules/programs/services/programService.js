@@ -14,8 +14,9 @@ export const fetchPrograms = async ({
   trainerId = "",
 }) => {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const statusFilter = status && status !== "all" ? status : "";
   if (search) params.append("search", search);
-  if (status) params.append("status", status);
+  if (statusFilter) params.append("status", statusFilter);
   if (clientId) params.append("clientId", clientId);
   if (trainerId) params.append("trainerId", trainerId);
 
@@ -26,6 +27,19 @@ export const fetchPrograms = async ({
 export const fetchProgramById = async (id) => {
   const response = await apiRequest(`/programs/${id}`);
   return response.data.program;
+};
+
+export const fetchProgramPlanner = async (id) => {
+  const response = await apiRequest(`/programs/${id}/planner`);
+  return response.data;
+};
+
+export const calculateProgramPlan = async (payload) => {
+  const response = await apiRequest("/programs/calculate-plan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return response.data.plan;
 };
 
 export const createProgram = async (payload) => {

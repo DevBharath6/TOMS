@@ -1,11 +1,39 @@
 /**
- * Program model — central business entity.
+ * Program model — central business entity with planning & progress tracking.
  * @see docs/DATABASE_SCHEMA_v1.md
  */
 import mongoose from "mongoose";
+import { DEFAULT_WORKING_DAYS } from "../utils/programCalculator.js";
 
 const PROGRAM_MODES = ["online", "offline", "hybrid"];
-const PROGRAM_STATUSES = ["upcoming", "running", "completed", "paused", "cancelled"];
+const DELIVERY_UNITS = ["hours", "days", "months"];
+const SESSION_FREQUENCIES = ["daily", "weekdays", "alternate_days", "custom"];
+const PROGRAM_STATUSES = [
+  "planned",
+  "in_progress",
+  "on_hold",
+  "delayed",
+  "completed",
+  "cancelled",
+  // Legacy — read-only compatibility until data is migrated
+  "upcoming",
+  "running",
+  "paused",
+];
+const PROGRAM_HEALTH = ["healthy", "at_risk", "delayed"];
+
+const workingDaysSchema = new mongoose.Schema(
+  {
+    monday: { type: Boolean, default: true },
+    tuesday: { type: Boolean, default: true },
+    wednesday: { type: Boolean, default: true },
+    thursday: { type: Boolean, default: true },
+    friday: { type: Boolean, default: true },
+    saturday: { type: Boolean, default: true },
+    sunday: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
 
 const programSchema = new mongoose.Schema(
   {
@@ -54,10 +82,37 @@ const programSchema = new mongoose.Schema(
       type: Date,
       required: [true, "End date is required"],
     },
+
+    deliveryUnit: {
+      type: String,
+      enum: DELIVERY_UNITS,
+      default: "hours",
+    },
+    commitmentValue: {
+      type: Number,
+      min: [0.01, "Commitment must be greater than zero"],
+    },
+    dailyAllocation: {
+      type: Number,
+      min: [0.01, "Daily allocation must be greater than zero"],
+      default: 1,
+    },
+    sessionFrequency: {
+      type: String,
+      enum: SESSION_FREQUENCIES,
+      default: "daily",
+    },
+    workingDays: {
+      type: workingDaysSchema,
+      default: () => ({ ...DEFAULT_WORKING_DAYS }),
+    },
+    holidayDates: [{ type: Date }],
+    clientHolidayDates: [{ type: Date }],
+    trainerLeaveDates: [{ type: Date }],
+
     committedHours: {
       type: Number,
-      required: [true, "Committed hours is required"],
-      min: [1, "Committed hours must be at least 1"],
+      min: 0,
     },
     completedHours: {
       type: Number,
@@ -69,6 +124,31 @@ const programSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    completedValue: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    remainingValue: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    progressPercentage: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+    estimatedCompletionDate: { type: Date },
+    estimatedWorkingDays: { type: Number, min: 0 },
+
+    programHealth: {
+      type: String,
+      enum: PROGRAM_HEALTH,
+      default: "healthy",
+    },
+
     primaryTrainerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Trainer",
@@ -85,7 +165,7 @@ const programSchema = new mongoose.Schema(
         values: PROGRAM_STATUSES,
         message: `Status must be one of: ${PROGRAM_STATUSES.join(", ")}`,
       },
-      default: "upcoming",
+      default: "planned",
     },
     remarks: {
       type: String,
@@ -102,10 +182,18 @@ const programSchema = new mongoose.Schema(
 
 programSchema.index({ clientId: 1 });
 programSchema.index({ status: 1 });
+programSchema.index({ programHealth: 1 });
 programSchema.index({ primaryTrainerId: 1 });
 programSchema.index({ programName: 1 });
+programSchema.index({ deliveryUnit: 1 });
 
 const Program = mongoose.model("Program", programSchema);
 
 export default Program;
-export { PROGRAM_MODES, PROGRAM_STATUSES };
+export {
+  PROGRAM_MODES,
+  DELIVERY_UNITS,
+  SESSION_FREQUENCIES,
+  PROGRAM_STATUSES,
+  PROGRAM_HEALTH,
+};

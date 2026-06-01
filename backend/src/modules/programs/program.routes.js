@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as programController from "./program.controller.js";
 import {
   validateAssignTrainer,
+  validateCalculatePlan,
   validateCreateProgram,
   validateListPrograms,
   validateProgramId,
@@ -23,11 +24,25 @@ router.get(
   programController.getFormOptions
 );
 
+router.post(
+  "/calculate-plan",
+  authorize(...programWriters),
+  validateCalculatePlan,
+  programController.calculatePlan
+);
+
 router.get(
   "/",
   authorize(...programReaders),
   validateListPrograms,
   programController.getPrograms
+);
+
+router.get(
+  "/:id/planner",
+  authorize(...programReaders),
+  validateProgramId,
+  programController.getProgramPlanner
 );
 
 router.get(

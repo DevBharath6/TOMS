@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  calculateProgramPlan,
   createProgram,
   fetchProgramById,
   fetchProgramFormOptions,
+  fetchProgramPlanner,
   fetchProgramReport,
   fetchPrograms,
   updateProgram,
@@ -16,6 +18,8 @@ export const programKeys = {
   detail: (id) => [...programKeys.details(), id],
   formOptions: () => [...programKeys.all, "form-options"],
   report: (id) => [...programKeys.all, "report", id],
+  planner: (id) => [...programKeys.all, "planner", id],
+  calculatePlan: (input) => [...programKeys.all, "calculate-plan", input],
 };
 
 export function useProgramFormOptions() {
@@ -51,6 +55,20 @@ export function useProgramReport(id) {
   });
 }
 
+export function useProgramPlanner(id) {
+  return useQuery({
+    queryKey: programKeys.planner(id),
+    queryFn: () => fetchProgramPlanner(id),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCalculateProgramPlan() {
+  return useMutation({
+    mutationFn: calculateProgramPlan,
+  });
+}
+
 export function useCreateProgram() {
   const queryClient = useQueryClient();
 
@@ -71,6 +89,7 @@ export function useUpdateProgram() {
       queryClient.invalidateQueries({ queryKey: programKeys.lists() });
       queryClient.invalidateQueries({ queryKey: programKeys.detail(program._id) });
       queryClient.invalidateQueries({ queryKey: programKeys.report(program._id) });
+      queryClient.invalidateQueries({ queryKey: programKeys.planner(program._id) });
     },
   });
 }

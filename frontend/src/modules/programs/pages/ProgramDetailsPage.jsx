@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProgramOverviewTab from "@/modules/programs/components/ProgramOverviewTab";
+import ProgramPlannerTab from "@/modules/programs/components/ProgramPlannerTab";
+import HealthBadge from "@/modules/programs/components/HealthBadge";
 import { useProgram } from "@/modules/programs/hooks/usePrograms";
 
 function PlaceholderTab({ title, description }) {
@@ -68,9 +70,12 @@ export default function ProgramDetailsPage() {
             <span className="font-mono text-xs">{program.programCode}</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{program.programName}</h1>
-          <p className="text-sm text-muted-foreground">
-            {program.clientId?.clientName} · {program.skillset} ·{" "}
-            <span className="capitalize">{program.mode}</span>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>
+              {program.clientId?.clientName} · {program.skillset} ·{" "}
+              <span className="capitalize">{program.mode}</span>
+            </span>
+            <HealthBadge health={program.programHealth} />
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -90,8 +95,9 @@ export default function ProgramDetailsPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-flex">
+        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-flex">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="planner">Planner</TabsTrigger>
           <TabsTrigger value="sessions">Sessions</TabsTrigger>
           <TabsTrigger value="runbooks">Runbooks</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
@@ -99,6 +105,10 @@ export default function ProgramDetailsPage() {
 
         <TabsContent value="overview">
           <ProgramOverviewTab program={program} />
+        </TabsContent>
+
+        <TabsContent value="planner">
+          <ProgramPlannerTab programId={program._id} />
         </TabsContent>
 
         <TabsContent value="sessions">
