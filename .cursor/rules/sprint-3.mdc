@@ -1,0 +1,259 @@
+---
+description: Sprint 3 Trainers and Rooms Module
+alwaysApply: false
+---
+
+# Current Sprint
+
+Sprint 3
+
+Modules:
+
+- Trainers
+- Rooms
+
+---
+
+# Sprint Goal
+
+Build the resource management layer of TOMS.
+
+Operations should be able to:
+
+- Create Trainers
+- Manage Trainers
+- Track Trainer Skills
+- Track Trainer Availability
+- Create Rooms
+- Manage Rooms
+- Track Room Availability
+
+This sprint prepares the system for Session Scheduling and Calendar Management in Sprint 4.
+
+---
+
+# Backend Modules
+
+Implement:
+
+- trainers
+- rooms
+
+Follow:
+
+- DATABASE_SCHEMA_V1.md
+- API_SPECIFICATION_v1.md
+- PROJECT_STRUCTURE_v1.md
+
+---
+
+# Frontend Modules
+
+Implement:
+
+- modules/trainers
+- modules/rooms
+
+Follow:
+
+- FRONTEND_ARCHITECTURE_v1.md
+
+---
+
+# Trainers Module
+
+Pages:
+
+- Trainers List
+- Create Trainer
+- Edit Trainer
+- Trainer Profile
+
+Features:
+
+- Create Trainer
+- Edit Trainer
+- View Trainer
+- Search Trainers
+- Filter Trainers
+
+Fields:
+
+- Full Name
+- Email
+- Phone
+- Alternate Phone
+- Trainer Type
+- Skills
+- Experience
+- Availability Status
+- Notes
+
+Trainer Types:
+
+- full_time
+- part_time
+- freelancer
+
+Availability Status:
+
+- available
+- occupied
+- leave
+- wfh
+- inactive
+
+---
+
+# Trainer Profile Page
+
+Sections:
+
+- Basic Information
+- Skills
+- Programs Assigned
+- Availability
+- Notes
+
+Future Tabs (placeholder only):
+
+- Sessions
+- Leave History
+
+---
+
+# Rooms Module
+
+Pages:
+
+- Rooms List
+- Create Room
+- Edit Room
+- Room Details
+
+Features:
+
+- Create Room
+- Edit Room
+- Search Rooms
+- Filter Rooms
+
+Fields:
+
+- Room Code
+- Room Name
+- Room Type
+- Capacity
+- Location
+- Status
+- Description
+
+Room Types:
+
+- physical
+- virtual
+
+Statuses:
+
+- available
+- maintenance
+- inactive
+
+---
+
+# Room Details Page
+
+Sections:
+
+- Basic Information
+- Capacity
+- Location
+- Availability
+
+Future Tabs (placeholder only):
+
+- Sessions
+- Usage History
+
+---
+
+# UI Rules
+
+Use:
+
+- React Query
+- React Hook Form
+- Zod
+- shadcn/ui
+- Tailwind CSS
+
+All tables must support:
+
+- Search
+- Filter
+- Pagination
+
+All forms must support:
+
+- Validation
+- Loading State
+- Error Handling
+- Success Messages
+
+---
+
+# Do Not Build Yet
+
+Do NOT implement:
+
+- Sessions
+- Calendar
+- Runbooks
+- Leave Requests
+- Reports
+- Notifications
+- Student Portal
+
+These belong to future sprints.
+
+---
+
+# Future Integration Requirements
+
+Trainer availability will later be used for:
+
+- Session Scheduling
+- Conflict Detection
+- Trainer Allocation
+
+Room availability will later be used for:
+
+- Session Scheduling
+- Room Allocation
+- Occupancy Tracking
+
+Design models keeping future integration in mind.
+
+---
+
+# Sprint Completion Criteria
+
+✓ Trainer CRUD Works
+
+✓ Trainer Profile Works
+
+✓ Trainer Search Works
+
+✓ Trainer Filters Work
+
+✓ Room CRUD Works
+
+✓ Room Details Works
+
+✓ Room Search Works
+
+✓ Room Filters Work
+
+✓ UI Responsive
+
+✓ MongoDB Integration Working

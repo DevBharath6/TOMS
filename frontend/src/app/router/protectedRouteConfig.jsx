@@ -15,12 +15,6 @@ export const protectedRouteConfig = [
     description: "Training operations overview",
   },
   {
-    path: ROUTES.TRAINERS,
-    element: <ComingSoonPage title="Trainers" description="Trainer profiles and availability." />,
-    title: "Trainers",
-    description: "Trainer management",
-  },
-  {
     path: ROUTES.ROOMS,
     element: <ComingSoonPage title="Rooms" description="Physical and virtual room allocation." />,
     title: "Rooms",

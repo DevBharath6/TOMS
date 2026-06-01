@@ -1,0 +1,263 @@
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Loader2, Pencil } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  availabilityStatusLabels,
+  trainerTypeLabels,
+} from "@/modules/trainers/validations/trainerSchema";
+import { useTrainer, useTrainerPrograms } from "@/modules/trainers/hooks/useTrainers";
+
+function PlaceholderTab({ title, description }) {
+  return (
+    <Card className="border-border/60 border-dashed">
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="text-sm text-muted-foreground">
+        This section will be available in a future sprint.
+      </CardContent>
+    </Card>
+  );
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium sm:text-right">{value || "—"}</dd>
+    </div>
+  );
+}
+
+function ProgramStatusBadge({ status }) {
+  const variants = {
+    running: "success",
+    upcoming: "default",
+    completed: "secondary",
+    paused: "warning",
+    cancelled: "destructive",
+  };
+
+  return (
+    <Badge variant={variants[status] || "outline"} className="capitalize">
+      {status}
+    </Badge>
+  );
+}
+
+export default function TrainerProfilePage() {
+  const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "overview";
+
+  const { data: trainer, isLoading, isError, error } = useTrainer(id);
+  const { data: programs = [], isLoading: programsLoading } = useTrainerPrograms(id);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-24">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isError || !trainer) {
+    return (
+      <div className="space-y-4">
+        <Button variant="ghost" asChild>
+          <Link to={ROUTES.TRAINERS}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to trainers
+          </Link>
+        </Button>
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+          {error?.message || "Trainer not found"}
+        </div>
+      </div>
+    );
+  }
+
+  const handleTabChange = (value) => {
+    setSearchParams({ tab: value });
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Link to={ROUTES.TRAINERS} className="hover:text-foreground">
+              Trainers
+            </Link>
+            <span>/</span>
+            <span className="font-mono text-xs">{trainer.employeeId}</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            {trainer.fullName}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {trainer.email} · {trainerTypeLabels[trainer.trainerType]} ·{" "}
+            <span>{availabilityStatusLabels[trainer.availabilityStatus]}</span>
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button variant="outline" asChild>
+            <Link to={ROUTES.TRAINERS}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to={ROUTES.TRAINER_EDIT.replace(":id", trainer._id)}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit trainer
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+        <TabsList className="grid w-full grid-cols-3 lg:inline-flex lg:w-auto">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="programs">Programs</TabsTrigger>
+          <TabsTrigger value="sessions">Sessions</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="border-border/60">
+              <CardHeader>
+                <CardTitle className="text-base">Basic information</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="space-y-3">
+                  <InfoRow label="Employee ID" value={trainer.employeeId} />
+                  <InfoRow label="Email" value={trainer.email} />
+                  <InfoRow label="Phone" value={trainer.phone} />
+                  <InfoRow label="Alternate phone" value={trainer.alternatePhone} />
+                  <InfoRow
+                    label="Trainer type"
+                    value={trainerTypeLabels[trainer.trainerType]}
+                  />
+                  <InfoRow
+                    label="Experience"
+                    value={
+                      trainer.experience != null ? `${trainer.experience} years` : undefined
+                    }
+                  />
+                </dl>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/60">
+              <CardHeader>
+                <CardTitle className="text-base">Availability</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="space-y-3">
+                  <InfoRow
+                    label="Current status"
+                    value={availabilityStatusLabels[trainer.availabilityStatus]}
+                  />
+                  <InfoRow
+                    label="Skills"
+                    value={trainer.skills?.length ? trainer.skills.join(", ") : undefined}
+                  />
+                </dl>
+              </CardContent>
+            </Card>
+          </div>
+
+          {trainer.notes && (
+            <Card className="border-border/60">
+              <CardHeader>
+                <CardTitle className="text-base">Notes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                  {trainer.notes}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="programs">
+          <Card className="border-border/60">
+            <CardHeader>
+              <CardTitle className="text-base">Programs assigned</CardTitle>
+              <CardDescription>Programs where this trainer is primary or assigned.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {programsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : !programs.length ? (
+                <p className="text-sm text-muted-foreground">No programs assigned yet.</p>
+              ) : (
+                <div className="rounded-lg border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Code</TableHead>
+                        <TableHead>Program</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Hours</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {programs.map((program) => (
+                        <TableRow key={program._id}>
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            {program.programCode}
+                          </TableCell>
+                          <TableCell>
+                            <Link
+                              to={ROUTES.PROGRAM_DETAIL.replace(":id", program._id)}
+                              className="font-medium hover:underline"
+                            >
+                              {program.programName}
+                            </Link>
+                          </TableCell>
+                          <TableCell>{program.clientId?.clientName || "—"}</TableCell>
+                          <TableCell>
+                            <ProgramStatusBadge status={program.status} />
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {program.completedHours ?? 0} / {program.committedHours ?? 0}h
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sessions">
+          <PlaceholderTab
+            title="Sessions"
+            description="Scheduled and completed sessions for this trainer."
+          />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

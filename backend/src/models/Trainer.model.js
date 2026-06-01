@@ -37,6 +37,8 @@ const trainerSchema = new mongoose.Schema(
 );
 
 trainerSchema.index({ availabilityStatus: 1 });
+trainerSchema.index({ trainerType: 1 });
+trainerSchema.index({ employeeId: 1 });
 
 const Trainer = mongoose.model("Trainer", trainerSchema);
 

@@ -11,6 +11,7 @@ import { authRoutes } from "@/modules/auth/routes/authRoutes";
 import { protectedRouteConfig } from "./protectedRouteConfig.jsx";
 import { clientsRoutes } from "@/modules/clients/routes/clientsRoutes";
 import { programsRoutes } from "@/modules/programs/routes/programsRoutes";
+import { trainersRoutes } from "@/modules/trainers/routes/trainersRoutes";
 
 function RootRedirect() {
   const { user, isAuthenticated, isInitializing } = useAuth();
@@ -46,6 +47,7 @@ export default function AppRoutes() {
           ))}
           {clientsRoutes}
           {programsRoutes}
+          {trainersRoutes}
         </Route>
       </Route>
 
