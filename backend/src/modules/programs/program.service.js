@@ -26,7 +26,8 @@ const populateProgramQuery = (query) =>
       path: "trainerIds",
       populate: { path: "userId", select: "firstName lastName email" },
     })
-    .populate("createdBy", "firstName lastName email");
+    .populate("createdBy", "firstName lastName email")
+    .populate("activeRunbookId", "version status trainingLevel updatedAt itemCount");
 
 const ensureTrainerProfile = async (trainerOrUserId) => {
   if (!trainerOrUserId) return null;
@@ -146,6 +147,13 @@ export const getFormOptions = async () => {
   );
 
   return { clients, trainers };
+};
+
+export const getMyPrograms = async ({ page, limit, search, status, trainerId }) => {
+  if (!trainerId) {
+    throw new ApiError(400, "Trainer profile is required");
+  }
+  return getPrograms({ page, limit, search, status, trainerId });
 };
 
 export const getPrograms = async ({ page, limit, search, status, clientId, trainerId }) => {
@@ -378,9 +386,29 @@ export const assignTrainer = async (programId, trainerId) => {
   return populateProgramQuery(Program.findById(program._id)).then(enrichProgramDocument);
 };
 
-export const getProgramSessions = async () => [];
+export const getProgramSessions = async (programId) => {
+  const { getSessions } = await import("../sessions/session.service.js");
+  const data = await getSessions({
+    page: 1,
+    limit: 500,
+    programId,
+  });
+  return data.sessions;
+};
 
-export const getProgramRunbooks = async () => [];
+export const getProgramRunbooks = async (programId, user) => {
+  const { getProgramRunbooks: listRunbooks } = await import(
+    "../runbooks/runbook.service.js"
+  );
+  return listRunbooks(programId, user);
+};
+
+export const getActiveProgramRunbook = async (programId, user) => {
+  const { getActiveProgramRunbook: getActive } = await import(
+    "../runbooks/runbook.service.js"
+  );
+  return getActive(programId, user);
+};
 
 export const getProgramReport = async (id) => {
   const program = await getProgramById(id);

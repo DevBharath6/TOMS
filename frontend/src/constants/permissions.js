@@ -8,9 +8,11 @@ import {
   Settings,
   UserCircle,
   Users,
+  UserCog,
 } from "lucide-react";
 import { ROLES } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
+import { PERMISSIONS, hasPermission } from "@/constants/rbac";
 
 const ALL_ROLES = [
   ROLES.SUPER_ADMIN,
@@ -38,10 +40,19 @@ export const ROUTE_ACCESS = {
   [ROUTES.TRAINER_DETAIL]: [...ADMIN_OPS, ROLES.TRAINER],
   [ROUTES.TRAINER_EDIT]: ADMIN_OPS,
   [ROUTES.ROOMS]: ADMIN_OPS,
-  [ROUTES.CALENDAR]: ADMIN_OPS,
+  [ROUTES.ROOM_DETAIL]: ADMIN_OPS,
+  [ROUTES.SESSIONS]: ADMIN_OPS,
+  [ROUTES.SESSION_CREATE]: ADMIN_OPS,
+  [ROUTES.SESSION_DETAIL]: [...ADMIN_OPS, ROLES.TRAINER],
+  [ROUTES.SESSION_EDIT]: ADMIN_OPS,
+  [ROUTES.CALENDAR]: [...ADMIN_OPS, ROLES.TRAINER],
   [ROUTES.RUNBOOKS]: ADMIN_OPS,
-  [ROUTES.REPORTS]: ADMIN_OPS,
+  [ROUTES.RUNBOOK_IMPORT]: ADMIN_OPS,
+  [ROUTES.RUNBOOK_DETAIL]: [...ADMIN_OPS, ROLES.TRAINER],
+  [ROUTES.REPORTS]: [...ADMIN_OPS, ROLES.TRAINER],
   [ROUTES.SETTINGS]: [ROLES.SUPER_ADMIN],
+  [ROUTES.USERS]: [ROLES.SUPER_ADMIN],
+  [ROUTES.CHANGE_PASSWORD]: ALL_ROLES,
   [ROUTES.MY_PROGRAMS]: [ROLES.TRAINER],
   [ROUTES.MY_SESSIONS]: [ROLES.TRAINER],
   [ROUTES.MY_RUNBOOKS]: [ROLES.TRAINER],
@@ -89,17 +100,48 @@ export const NAVIGATION_ITEMS = [
     roles: ADMIN_OPS,
   },
   {
+    key: "sessions",
+    label: "Sessions",
+    path: ROUTES.SESSIONS,
+    icon: Calendar,
+    roles: ADMIN_OPS,
+  },
+  {
+    key: "calendar",
+    label: "Calendar",
+    path: ROUTES.CALENDAR,
+    icon: CalendarClock,
+    roles: ADMIN_OPS,
+  },
+  {
+    key: "runbooks",
+    label: "Runbooks",
+    path: ROUTES.RUNBOOKS,
+    icon: FileText,
+    roles: ADMIN_OPS,
+  },
+  {
     key: "reports",
     label: "Reports",
     path: ROUTES.REPORTS,
     icon: FileText,
-    roles: ADMIN_OPS,
+    roles: [...ADMIN_OPS, ROLES.TRAINER],
+    permission: PERMISSIONS.REPORTS_VIEW,
+  },
+  {
+    key: "users",
+    label: "Users",
+    path: ROUTES.USERS,
+    icon: UserCog,
+    permission: PERMISSIONS.USERS_VIEW,
+    roles: [ROLES.SUPER_ADMIN],
   },
   {
     key: "settings",
     label: "Settings",
     path: ROUTES.SETTINGS,
     icon: Settings,
+    permission: PERMISSIONS.SETTINGS_VIEW,
     roles: [ROLES.SUPER_ADMIN],
   },
   {
@@ -164,7 +206,10 @@ export const getNavigationForRole = (role) => {
     return [];
   }
 
-  return NAVIGATION_ITEMS.filter((item) => item.roles.includes(role));
+  return NAVIGATION_ITEMS.filter((item) => {
+    if (item.permission) return hasPermission(role, item.permission);
+    return item.roles?.includes(role);
+  });
 };
 
 /**

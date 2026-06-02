@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { Loader2, Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import PageContainer from "@/components/common/PageContainer";
+import EmptyState from "@/components/common/EmptyState";
+import ErrorState from "@/components/common/ErrorState";
+import { ListPageSkeleton } from "@/components/common/PageSkeleton";
+import TableToolbar from "@/components/tables/TableToolbar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -23,17 +26,11 @@ export default function ClientsListPage() {
   const [editClient, setEditClient] = useState(null);
 
   const filters = { page, limit: 10, search, status };
-  const { data, isLoading, isError, error } = useClients(filters);
+  const { data, isLoading, isError, error, refetch } = useClients(filters);
   const deleteMutation = useDeleteClient();
 
   const clients = data?.clients ?? [];
   const pagination = data?.pagination;
-
-  const handleSearchSubmit = (event) => {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-  };
 
   const handleStatusChange = (value) => {
     setPage(1);
@@ -58,37 +55,38 @@ export default function ClientsListPage() {
         </Button>
       }
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleSearchSubmit} className="relative w-full sm:max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search clients..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="pl-9"
-          />
-        </form>
-
-        <Select value={status || "all"} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-full sm:w-[160px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <TableToolbar
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
+        onSearchSubmit={() => {
+          setPage(1);
+          setSearch(searchInput.trim());
+        }}
+        searchPlaceholder="Search clients…"
+        filters={
+          <Select value={status || "all"} onValueChange={handleStatusChange}>
+            <SelectTrigger className="w-full sm:w-[160px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+        }
+      />
 
       {isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
+        <ListPageSkeleton />
       ) : isError ? (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
-          {error.message}
-        </div>
+        <ErrorState message={error?.message} onRetry={() => refetch()} />
+      ) : clients.length === 0 ? (
+        <EmptyState
+          title="No clients found"
+          description="Create a client to link programs and coordinators."
+          action={<Button onClick={() => setCreateOpen(true)}>Create client</Button>}
+        />
       ) : (
         <>
           <ClientsTable

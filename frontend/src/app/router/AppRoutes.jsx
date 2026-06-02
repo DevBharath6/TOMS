@@ -12,6 +12,12 @@ import { protectedRouteConfig } from "./protectedRouteConfig.jsx";
 import { clientsRoutes } from "@/modules/clients/routes/clientsRoutes";
 import { programsRoutes } from "@/modules/programs/routes/programsRoutes";
 import { trainersRoutes } from "@/modules/trainers/routes/trainersRoutes";
+import { roomsRoutes } from "@/modules/rooms/routes/roomsRoutes";
+import { sessionsRoutes } from "@/modules/sessions/routes/sessionsRoutes";
+import { calendarRoutes } from "@/modules/calendar/routes/calendarRoutes";
+import { runbookRoutes } from "@/modules/runbooks/routes/runbookRoutes";
+import { leaveRoutes } from "@/modules/leaves/routes/leaveRoutes";
+import { usersRoutes } from "@/modules/users/routes/usersRoutes";
 
 function RootRedirect() {
   const { user, isAuthenticated, isInitializing } = useAuth();
@@ -48,6 +54,12 @@ export default function AppRoutes() {
           {clientsRoutes}
           {programsRoutes}
           {trainersRoutes}
+          {roomsRoutes}
+          {sessionsRoutes}
+          {calendarRoutes}
+          {runbookRoutes}
+          {leaveRoutes}
+          {usersRoutes}
         </Route>
       </Route>
 

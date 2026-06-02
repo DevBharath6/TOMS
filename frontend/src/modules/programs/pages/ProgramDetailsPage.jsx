@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProgramOverviewTab from "@/modules/programs/components/ProgramOverviewTab";
 import ProgramPlannerTab from "@/modules/programs/components/ProgramPlannerTab";
+import ProgramSessionsTab from "@/modules/programs/components/ProgramSessionsTab";
+import ProgramRunbooksTab from "@/modules/programs/components/ProgramRunbooksTab";
 import HealthBadge from "@/modules/programs/components/HealthBadge";
 import { useProgram } from "@/modules/programs/hooks/usePrograms";
 
@@ -70,13 +72,13 @@ export default function ProgramDetailsPage() {
             <span className="font-mono text-xs">{program.programCode}</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{program.programName}</h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span>
               {program.clientId?.clientName} · {program.skillset} ·{" "}
               <span className="capitalize">{program.mode}</span>
             </span>
             <HealthBadge health={program.programHealth} />
-          </p>
+          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" asChild>
@@ -112,17 +114,11 @@ export default function ProgramDetailsPage() {
         </TabsContent>
 
         <TabsContent value="sessions">
-          <PlaceholderTab
-            title="Sessions"
-            description="Scheduled and completed sessions for this program."
-          />
+          <ProgramSessionsTab programId={program._id} />
         </TabsContent>
 
         <TabsContent value="runbooks">
-          <PlaceholderTab
-            title="Runbooks"
-            description="Training materials and approval workflow."
-          />
+          <ProgramRunbooksTab programId={program._id} />
         </TabsContent>
 
         <TabsContent value="reports">

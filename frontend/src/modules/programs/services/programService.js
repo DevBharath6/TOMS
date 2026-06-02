@@ -24,6 +24,16 @@ export const fetchPrograms = async ({
   return response.data;
 };
 
+export const fetchMyPrograms = async ({ page = 1, limit = 10, search = "", status = "" }) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const statusFilter = status && status !== "all" ? status : "";
+  if (search) params.append("search", search);
+  if (statusFilter) params.append("status", statusFilter);
+
+  const response = await apiRequest(`/programs/mine?${params.toString()}`);
+  return response.data;
+};
+
 export const fetchProgramById = async (id) => {
   const response = await apiRequest(`/programs/${id}`);
   return response.data.program;

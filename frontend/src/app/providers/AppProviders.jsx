@@ -1,5 +1,7 @@
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/context";
+import { OrganizationBrandingProvider } from "@/context/OrganizationBrandingContext";
+import AppToaster from "@/components/feedback/AppToaster";
 import QueryProvider from "./QueryProvider.jsx";
 
 /**
@@ -9,9 +11,14 @@ import QueryProvider from "./QueryProvider.jsx";
 export default function AppProviders({ children }) {
   return (
     <QueryProvider>
-      <AuthProvider>
-        <BrowserRouter>{children}</BrowserRouter>
-      </AuthProvider>
+      <OrganizationBrandingProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            {children}
+            <AppToaster />
+          </BrowserRouter>
+        </AuthProvider>
+      </OrganizationBrandingProvider>
     </QueryProvider>
   );
 }

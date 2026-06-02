@@ -74,3 +74,23 @@ export const formatDailyAllocation = (value, unit) => {
   if (unit === "days") return `${value} Day(s) per day`;
   return `${value} per day`;
 };
+
+export const getCommitmentFieldLabel = (unit) => {
+  if (unit === "hours") return "Total hours committed";
+  if (unit === "days") return "Total training days";
+  if (unit === "months") return "Duration (months)";
+  return "Commitment";
+};
+
+export const getCommitmentFieldHint = (unit) => {
+  if (unit === "hours") return "e.g. 40 for a 40-hour program";
+  if (unit === "days") return "e.g. 20 for a 20-day program";
+  if (unit === "months") return "e.g. 3 for a three-month internship";
+  return "";
+};
+
+export const getDailyAllocationLabel = (unit) => {
+  if (unit === "hours") return "Hours per working day";
+  if (unit === "days") return "Training days per working day";
+  return "Daily allocation";
+};

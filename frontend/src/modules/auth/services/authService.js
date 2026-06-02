@@ -31,3 +31,11 @@ export const getCurrentUser = async () => {
   const response = await apiRequest("/auth/me");
   return response.data.user;
 };
+
+export const changePassword = async ({ currentPassword, newPassword }) => {
+  const response = await apiRequest("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  return response.data;
+};

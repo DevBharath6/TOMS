@@ -1,22 +1,21 @@
 import { NavLink } from "react-router-dom";
-import { GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ROLE_LABELS } from "@/constants/roles";
 import { Separator } from "@/components/ui/separator";
+import BrandingMark from "@/components/layout/BrandingMark";
+import { useOrganizationBranding } from "@/context/OrganizationBrandingContext";
 
 export default function Sidebar({ onNavigate }) {
   const { navigation, role } = usePermissions();
+  const { organizationName } = useOrganizationBranding();
 
   return (
     <aside className="flex h-full w-64 flex-col border-r border-border/60 bg-card">
-      <div className="flex h-14 items-center gap-2 border-b border-border/60 px-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <GraduationCap className="h-4 w-4" />
-        </div>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-sm font-semibold leading-none tracking-tight">TOMS</span>
-          <span className="truncate text-[10px] text-muted-foreground">
+      <div className="flex h-14 items-center border-b border-border/60 px-4">
+        <div className="min-w-0 flex-1">
+          <BrandingMark />
+          <span className="mt-0.5 block truncate pl-10 text-[10px] text-muted-foreground">
             {role ? ROLE_LABELS[role] : "Operations"}
           </span>
         </div>
@@ -53,7 +52,7 @@ export default function Sidebar({ onNavigate }) {
 
       <Separator className="opacity-60" />
       <p className="p-4 text-xs leading-relaxed text-muted-foreground">
-        Training Operations Management System
+        {organizationName}
       </p>
     </aside>
   );

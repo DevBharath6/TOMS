@@ -39,11 +39,24 @@ const formatTrainer = (trainer) => {
     firstName,
     lastName,
     userId: user?._id ?? doc.userId,
+    linkedUser: user
+      ? {
+          _id: user._id,
+          email: user.email,
+          role: user.role,
+          isActive: user.isActive,
+          lastLogin: user.lastLogin,
+          mustChangePassword: user.mustChangePassword,
+        }
+      : null,
   };
 };
 
 const populateTrainerQuery = (query) =>
-  query.populate("userId", "firstName lastName email role isActive");
+  query.populate(
+    "userId",
+    "firstName lastName email role isActive lastLogin mustChangePassword employeeId phone"
+  );
 
 export const getTrainers = async ({
   page,

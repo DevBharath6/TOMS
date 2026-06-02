@@ -1,4 +1,9 @@
 import { useEffect, useMemo } from "react";
+import DraftRecoveryBanner from "@/components/common/DraftRecoveryBanner";
+import UnsavedChangesDialog from "@/components/common/UnsavedChangesDialog";
+import FormActions from "@/components/forms/FormActions";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -17,9 +22,14 @@ import {
   sessionFrequencyLabels,
   workingDayKeys,
   defaultWorkingDays,
+  getCommitmentFieldLabel,
+  getCommitmentFieldHint,
+  getDailyAllocationLabel,
 } from "@/modules/programs/constants/programLabels";
 import { useProgramFormOptions } from "@/modules/programs/hooks/usePrograms";
 import ProgramCalculator from "@/modules/programs/components/ProgramCalculator";
+import ProgressCard from "@/modules/programs/components/ProgressCard";
+import HealthBadge from "@/modules/programs/components/HealthBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -66,11 +76,32 @@ export default function ProgramForm({
 }) {
   const isEdit = mode === "edit";
   const { data: formOptions, isLoading: optionsLoading } = useProgramFormOptions();
+  const draftKey = isEdit && program?._id ? `program-edit-${program._id}` : "program-create";
 
   const form = useForm({
     resolver: zodResolver(isEdit ? updateProgramSchema : createProgramSchema),
     defaultValues: programDefaultValues,
   });
+
+  const {
+    hasDraft,
+    draftSavedAt,
+    persistDraft,
+    clearDraft,
+    acceptDraft,
+    dismissDraft,
+  } = useFormDraft(draftKey);
+
+  const { isBlocked, confirmLeave, cancelLeave } = useUnsavedChangesGuard(
+    form.formState.isDirty
+  );
+
+  useEffect(() => {
+    const sub = form.watch((values) => {
+      if (form.formState.isDirty) persistDraft(values);
+    });
+    return () => sub.unsubscribe();
+  }, [form, persistDraft]);
 
   const watched = form.watch([
     "deliveryUnit",
@@ -94,7 +125,9 @@ export default function ProgramForm({
     () => ({
       deliveryUnit: deliveryUnit || "hours",
       commitmentValue: Number(commitmentValue) || 0,
-      dailyAllocation: Number(dailyAllocation) || 1,
+      ...(deliveryUnit !== "months"
+        ? { dailyAllocation: Number(dailyAllocation) || 0 }
+        : {}),
       startDate,
       sessionFrequency: sessionFrequency || "daily",
       workingDays: workingDays || defaultWorkingDays,
@@ -152,7 +185,9 @@ export default function ProgramForm({
       endDate: values.endDate,
       deliveryUnit: values.deliveryUnit,
       commitmentValue: values.commitmentValue,
-      dailyAllocation: values.dailyAllocation,
+      ...(values.deliveryUnit !== "months"
+        ? { dailyAllocation: values.dailyAllocation }
+        : {}),
       sessionFrequency: values.sessionFrequency,
       workingDays: values.workingDays,
       remarks: values.remarks || "",
@@ -160,6 +195,7 @@ export default function ProgramForm({
       ...(isEdit ? { status: values.status } : {}),
     };
 
+    clearDraft();
     onSubmit(payload);
   };
 
@@ -169,6 +205,16 @@ export default function ProgramForm({
 
   return (
     <Form {...form}>
+      {hasDraft && (
+        <DraftRecoveryBanner
+          savedAt={draftSavedAt}
+          onRestore={() => {
+            const values = acceptDraft();
+            if (values) form.reset(values);
+          }}
+          onDismiss={dismissDraft}
+        />
+      )}
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
         {error && (
           <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -336,9 +382,41 @@ export default function ProgramForm({
           </CardContent>
         </Card>
 
+        {isEdit && program && (
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+            <ProgressCard
+              title="Delivery progress"
+              deliveryUnit={program.deliveryUnit || deliveryUnit}
+              commitmentValue={program.commitmentValue}
+              completedValue={program.completedValue}
+              remainingValue={program.remainingValue}
+              progressPercentage={program.progressPercentage}
+              expectedProgress={program.expectedProgress}
+              dailyAllocation={program.dailyAllocation}
+              showExpected
+            />
+            </div>
+            <Card className="border-border/60">
+              <CardHeader>
+                <CardTitle className="text-base">Program health</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <HealthBadge health={program.programHealth} className="text-sm" />
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Updated automatically from schedule and completed delivery.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         <Card className="border-border/60">
           <CardHeader>
             <CardTitle className="text-base">Program planning</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Define how this program is measured (hours, days, or months) and when delivery runs.
+            </p>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             <FormField
@@ -371,19 +449,17 @@ export default function ProgramForm({
               name="commitmentValue"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Commitment value</FormLabel>
+                  <FormLabel>{getCommitmentFieldLabel(deliveryUnit)}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
-                      min={0.01}
-                      step={deliveryUnit === "months" ? 1 : 0.5}
+                      min={0}
+                      step="any"
                       disabled={isLoading}
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Total {deliveryUnitLabels[deliveryUnit]?.toLowerCase()} committed
-                  </FormDescription>
+                  <FormDescription>{getCommitmentFieldHint(deliveryUnit)}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -395,14 +471,18 @@ export default function ProgramForm({
                 name="dailyAllocation"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Daily allocation</FormLabel>
+                    <FormLabel>{getDailyAllocationLabel(deliveryUnit)}</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0.01} step={0.5} disabled={isLoading} {...field} />
+                      <Input
+                        type="number"
+                        min={0}
+                        step="any"
+                        disabled={isLoading}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
-                      {deliveryUnit === "hours"
-                        ? "Hours delivered per working day"
-                        : "Days delivered per working day"}
+                      Used to estimate working days and completion date.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -458,7 +538,9 @@ export default function ProgramForm({
                   <FormControl>
                     <Input type="date" disabled={isLoading} {...field} />
                   </FormControl>
-                  <FormDescription>Auto-filled by calculator; editable</FormDescription>
+                  <FormDescription>
+                    Filled from the schedule estimate below; you can override if needed.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -469,32 +551,43 @@ export default function ProgramForm({
         <Card className="border-border/60">
           <CardHeader>
             <CardTitle className="text-base">Working days</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Select which weekdays count for scheduling. Default is Monday–Saturday; Sunday is
+              excluded unless you enable it.
+            </p>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-              {workingDayKeys.map((day) => (
-                <FormField
-                  key={day}
-                  control={form.control}
-                  name={`workingDays.${day}`}
-                  render={({ field }) => (
-                    <FormItem className="flex items-center gap-2 space-y-0">
-                      <FormControl>
+            <FormField
+              control={form.control}
+              name="workingDays"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                    {workingDayKeys.map((day) => (
+                      <div key={day} className="flex items-center gap-2">
                         <input
                           type="checkbox"
+                          id={`working-day-${day}`}
                           className="h-4 w-4 rounded border border-input"
-                          checked={Boolean(field.value)}
-                          onChange={field.onChange}
+                          checked={Boolean(field.value?.[day])}
+                          onChange={(e) =>
+                            field.onChange({
+                              ...field.value,
+                              [day]: e.target.checked,
+                            })
+                          }
                           disabled={isLoading}
                         />
-                      </FormControl>
-                      <Label className="text-sm font-normal">{dayLabels[day]}</Label>
-                    </FormItem>
-                  )}
-                />
-              ))}
-            </div>
-            <FormMessage />
+                        <Label htmlFor={`working-day-${day}`} className="text-sm font-normal">
+                          {dayLabels[day]}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </CardContent>
         </Card>
 
@@ -519,13 +612,18 @@ export default function ProgramForm({
           )}
         />
 
-        <div className="flex justify-end gap-2">
+        <FormActions>
           <Button type="submit" disabled={isLoading || optionsLoading}>
             {(isLoading || optionsLoading) && <Loader2 className="h-4 w-4 animate-spin" />}
             {isEdit ? "Save changes" : "Create program"}
           </Button>
-        </div>
+        </FormActions>
       </form>
+      <UnsavedChangesDialog
+        open={isBlocked}
+        onStay={cancelLeave}
+        onLeave={confirmLeave}
+      />
     </Form>
   );
 }

@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Pencil } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { ROLE_LABELS } from "@/constants/roles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -137,6 +138,44 @@ export default function TrainerProfilePage() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
+          <Card className="border-border/60">
+            <CardHeader>
+              <CardTitle className="text-base">Linked user account</CardTitle>
+              <CardDescription>Login credentials for this trainer profile</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {trainer.linkedUser ? (
+                <dl className="space-y-3">
+                  <InfoRow label="Login email" value={trainer.linkedUser.email} />
+                  <InfoRow label="Role" value={ROLE_LABELS[trainer.linkedUser.role]} />
+                  <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt className="text-sm text-muted-foreground">Account status</dt>
+                    <dd>
+                      <Badge variant={trainer.linkedUser.isActive ? "success" : "secondary"}>
+                        {trainer.linkedUser.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </dd>
+                  </div>
+                  <InfoRow
+                    label="Last login"
+                    value={
+                      trainer.linkedUser.lastLogin
+                        ? new Date(trainer.linkedUser.lastLogin).toLocaleString()
+                        : "Never"
+                    }
+                  />
+                  {trainer.linkedUser.mustChangePassword && (
+                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                      Password change required on next login.
+                    </p>
+                  )}
+                </dl>
+              ) : (
+                <p className="text-sm text-muted-foreground">No linked user account.</p>
+              )}
+            </CardContent>
+          </Card>
+
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="border-border/60">
               <CardHeader>

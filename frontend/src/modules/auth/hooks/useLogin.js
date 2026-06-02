@@ -17,7 +17,9 @@ export function useLogin() {
     mutationFn: loginRequest,
     onSuccess: (data) => {
       login(data.token, data.user);
-      const redirectTo = location.state?.from?.pathname || ROUTES.DASHBOARD;
+      const redirectTo = data.mustChangePassword
+        ? ROUTES.CHANGE_PASSWORD
+        : location.state?.from?.pathname || ROUTES.DASHBOARD;
       navigate(redirectTo, { replace: true });
     },
   });

@@ -32,6 +32,7 @@ export const login = async ({ email, password }) => {
   return {
     token,
     user: formatUser(user),
+    mustChangePassword: Boolean(user.mustChangePassword),
   };
 };
 
@@ -67,6 +68,7 @@ export const changePassword = async (userId, { currentPassword, newPassword }) =
   }
 
   user.password = newPassword;
+  user.mustChangePassword = false;
   await user.save();
 
   return true;

@@ -15,6 +15,7 @@ const router = Router();
 
 const programReaders = ["super_admin", "operations"];
 const programWriters = ["super_admin", "operations"];
+const programTrainerReaders = ["trainer"];
 
 router.use(authenticate);
 
@@ -29,6 +30,13 @@ router.post(
   authorize(...programWriters),
   validateCalculatePlan,
   programController.calculatePlan
+);
+
+router.get(
+  "/mine",
+  authorize(...programTrainerReaders),
+  validateListPrograms,
+  programController.getMyPrograms
 );
 
 router.get(
@@ -80,6 +88,13 @@ router.get(
   authorize(...programReaders),
   validateProgramId,
   programController.getProgramSessions
+);
+
+router.get(
+  "/:id/runbooks/active",
+  authorize(...programReaders),
+  validateProgramId,
+  programController.getActiveProgramRunbook
 );
 
 router.get(

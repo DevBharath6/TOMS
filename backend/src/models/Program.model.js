@@ -172,6 +172,15 @@ const programSchema = new mongoose.Schema(
       trim: true,
       maxlength: [1000, "Remarks cannot exceed 1000 characters"],
     },
+    activeRunbookId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Runbook",
+    },
+    activeRunbookVersion: {
+      type: String,
+      trim: true,
+    },
+    runbookLastUpdatedAt: { type: Date },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

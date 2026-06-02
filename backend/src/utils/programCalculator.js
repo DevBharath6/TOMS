@@ -54,6 +54,10 @@ const buildHolidaySet = (holidayDates = [], clientHolidayDates = [], trainerLeav
 export const isHolidayOrLeave = (date, blockedDateKeys) =>
   blockedDateKeys.has(formatDateKey(date));
 
+/**
+ * Whether the calendar date falls on an enabled weekday (e.g. Sunday off when sunday: false).
+ * Uses Date.getDay() where 0 = Sunday — aligned with DAY_KEYS order.
+ */
 export const isWorkingDayOfWeek = (date, workingDays) => {
   const key = DAY_KEYS[date.getDay()];
   return Boolean(workingDays[key]);
@@ -64,6 +68,7 @@ export const matchesSessionFrequency = (date, startDate, sessionFrequency, worki
     return true;
   }
 
+  // Weekdays: delivery only Mon–Fri even if Saturday is enabled in workingDays.
   if (sessionFrequency === "weekdays") {
     const day = date.getDay();
     return day >= 1 && day <= 5;
@@ -76,6 +81,10 @@ export const matchesSessionFrequency = (date, startDate, sessionFrequency, worki
   return true;
 };
 
+/**
+ * A date counts toward the schedule only if it is an enabled working day,
+ * not blocked by holidays/leave, and matches session frequency rules.
+ */
 export const isEligibleWorkingDay = (date, config) => {
   const {
     workingDays,

@@ -5,6 +5,7 @@ import {
   getDefaultRouteForRole,
   getNavigationForRole,
 } from "@/constants/permissions";
+import { hasPermission } from "@/constants/rbac";
 
 /**
  * RBAC helpers for components and guards.
@@ -19,6 +20,7 @@ export function usePermissions() {
     role,
     navigation,
     canAccess: (path) => canAccessRoute(role, path),
+    can: (permission) => hasPermission(role, permission),
     defaultRoute: getDefaultRouteForRole(role),
   };
 }

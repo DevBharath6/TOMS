@@ -1,5 +1,6 @@
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BrandingMark from "@/components/layout/BrandingMark";
 import UserMenu from "./UserMenu";
 
 export default function Header({ title, description, onMenuClick }) {
@@ -15,6 +16,7 @@ export default function Header({ title, description, onMenuClick }) {
         >
           <Menu className="h-5 w-5" />
         </Button>
+        <BrandingMark size="sm" showName={false} className="shrink-0 md:hidden" />
         <div className="min-w-0">
           {title && (
             <h1 className="truncate text-sm font-semibold tracking-tight md:text-base">

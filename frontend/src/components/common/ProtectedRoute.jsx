@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { ROUTES } from "@/constants/routes";
 
 export default function ProtectedRoute() {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
 
   if (isInitializing) {
@@ -17,6 +17,13 @@ export default function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
+  }
+
+  if (
+    user?.mustChangePassword &&
+    location.pathname !== ROUTES.CHANGE_PASSWORD
+  ) {
+    return <Navigate to={ROUTES.CHANGE_PASSWORD} replace />;
   }
 
   return <Outlet />;

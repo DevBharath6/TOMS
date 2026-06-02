@@ -6,9 +6,16 @@ export default function StatCard({ title, value, description, icon: Icon, accent
     <Card className="border-border/60 shadow-sm transition-shadow hover:shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <div className={cn("flex h-9 w-9 items-center justify-center rounded-lg", accent)}>
-          <Icon className="h-4 w-4" />
-        </div>
+        {Icon && (
+          <div
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-lg",
+              accent || "bg-muted text-muted-foreground"
+            )}
+          >
+            <Icon className="h-4 w-4" />
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         <p className="text-3xl font-semibold tracking-tight">{value}</p>

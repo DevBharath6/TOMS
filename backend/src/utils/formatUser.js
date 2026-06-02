@@ -10,11 +10,14 @@ export const formatUser = (user) => {
 
   return {
     _id: doc._id,
+    employeeId: doc.employeeId,
     firstName: doc.firstName,
     lastName: doc.lastName,
     email: doc.email,
+    phone: doc.phone,
     role: doc.role,
     isActive: doc.isActive,
+    mustChangePassword: doc.mustChangePassword,
     lastLogin: doc.lastLogin,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,

@@ -21,3 +21,23 @@ export {
   applySessionCompletion,
   recalculateProgramAfterCancellation,
 } from "./sessionCancellation.js";
+export { SESSION_EVENTS, emitSessionEvent } from "./sessionEvents.js";
+export {
+  findOverlappingSessions,
+  assertNoConflicts,
+  formatConflictMessage,
+} from "./conflictDetector.js";
+export { checkSessionAvailability } from "./availabilityChecker.js";
+export {
+  syncProgramProgressFromSessions,
+  handleProgramAfterSessionCancellation,
+  calculateElapsedMonths,
+} from "./sessionProgressUpdater.js";
+export {
+  SYSTEM_TIMEZONE,
+  istDateTimeToUtc,
+  utcToIstDateKey,
+  utcToIstTimeString,
+  validateSessionTimes,
+  computeDurationHours,
+} from "./sessionTime.js";

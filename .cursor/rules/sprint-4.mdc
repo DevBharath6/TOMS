@@ -1,0 +1,43 @@
+Sprint 4
+
+Modules:
+
+- Sessions
+- Calendar
+- Scheduling Engine
+
+Goal:
+
+Manage actual training delivery.
+
+Sessions are the source of truth for:
+
+- Progress Tracking
+- Trainer Allocation
+- Room Allocation
+- Program Completion
+
+Features:
+
+- Session Creation
+- Session Reschedule
+- Session Cancellation
+- Calendar View
+- Trainer Availability Validation
+- Room Availability Validation
+- Conflict Detection
+
+Do not implement:
+
+- Runbooks
+- Reports
+- Student Portal
+
+Use:
+
+- React Query
+- React Hook Form
+- Zod
+- shadcn/ui
+
+Follow all project documentation.

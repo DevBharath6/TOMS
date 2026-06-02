@@ -11,6 +11,8 @@ import {
   formatDailyAllocation,
   deliveryUnitLabels,
 } from "@/modules/programs/constants/programLabels";
+import RunbookStatusBadge from "@/modules/runbooks/components/RunbookStatusBadge";
+import { formatRunbookDate, trainingLevelLabels } from "@/modules/runbooks/constants/runbookLabels";
 
 const statusVariant = {
   planned: "secondary",
@@ -115,6 +117,29 @@ export default function ProgramOverviewTab({ program }) {
               <p className="text-xs text-muted-foreground">Remarks</p>
               <p className="mt-1 text-sm">{program.remarks}</p>
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60 lg:col-span-3">
+        <CardHeader>
+          <CardTitle className="text-base">Active runbook</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm">
+          {program.activeRunbookId ? (
+            <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+              <span className="font-mono font-medium text-foreground">
+                {program.activeRunbookId.version}
+              </span>
+              <RunbookStatusBadge status={program.activeRunbookId.status} />
+              <span>
+                {trainingLevelLabels[program.activeRunbookId.trainingLevel]} ·{" "}
+                {program.activeRunbookId.itemCount} items
+              </span>
+              <span>· Updated {formatRunbookDate(program.activeRunbookId.updatedAt)}</span>
+            </div>
+          ) : (
+            <p className="text-muted-foreground">No approved runbook — import from the Runbooks tab.</p>
           )}
         </CardContent>
       </Card>

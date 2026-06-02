@@ -132,13 +132,21 @@ const validateProgramBody = (body, { isUpdate = false } = {}) => {
     }
   }
 
-  if (
-    deliveryUnit !== "months" &&
-    (!isUpdate || body.dailyAllocation !== undefined)
-  ) {
-    const allocation = Number(body.dailyAllocation);
-    if (Number.isNaN(allocation) || allocation <= 0) {
-      errors.push("Daily allocation must be greater than zero");
+  const requiresDailyAllocation = deliveryUnit !== "months";
+
+  if (requiresDailyAllocation) {
+    if (!isUpdate) {
+      const allocation = Number(body.dailyAllocation);
+      if (Number.isNaN(allocation) || allocation <= 0) {
+        errors.push(
+          "Daily allocation is required for hours- and days-based programs and must be greater than zero"
+        );
+      }
+    } else if (body.dailyAllocation !== undefined) {
+      const allocation = Number(body.dailyAllocation);
+      if (Number.isNaN(allocation) || allocation <= 0) {
+        errors.push("Daily allocation must be greater than zero");
+      }
     }
   }
 

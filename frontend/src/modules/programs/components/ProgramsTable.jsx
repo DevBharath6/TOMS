@@ -43,7 +43,7 @@ function getTrainerName(program) {
   return "Assigned";
 }
 
-export default function ProgramsTable({ programs }) {
+export default function ProgramsTable({ programs, readOnly = false }) {
   if (!programs?.length) {
     return (
       <div className="rounded-lg border border-dashed bg-card p-12 text-center">
@@ -67,7 +67,7 @@ export default function ProgramsTable({ programs }) {
             <TableHead>Progress</TableHead>
             <TableHead>Health</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="w-[70px] text-right">Actions</TableHead>
+            {!readOnly && <TableHead className="w-[70px] text-right">Actions</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -79,12 +79,16 @@ export default function ProgramsTable({ programs }) {
                   {program.programCode}
                 </TableCell>
                 <TableCell>
-                  <Link
-                    to={ROUTES.PROGRAM_DETAIL.replace(":id", program._id)}
-                    className="font-medium hover:underline"
-                  >
-                    {program.programName}
-                  </Link>
+                  {readOnly ? (
+                    <span className="font-medium">{program.programName}</span>
+                  ) : (
+                    <Link
+                      to={ROUTES.PROGRAM_DETAIL.replace(":id", program._id)}
+                      className="font-medium hover:underline"
+                    >
+                      {program.programName}
+                    </Link>
+                  )}
                   <p className="text-xs text-muted-foreground">{program.skillset}</p>
                 </TableCell>
                 <TableCell>{program.clientId?.clientName || "—"}</TableCell>
@@ -105,29 +109,31 @@ export default function ProgramsTable({ programs }) {
                     {programStatusLabels[program.status] || program.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.PROGRAM_DETAIL.replace(":id", program._id)}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          View details
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.PROGRAM_EDIT.replace(":id", program._id)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Edit
-                        </Link>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+                {!readOnly && (
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link to={ROUTES.PROGRAM_DETAIL.replace(":id", program._id)}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            View details
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link to={ROUTES.PROGRAM_EDIT.replace(":id", program._id)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Edit
+                          </Link>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                )}
               </TableRow>
             );
           })}

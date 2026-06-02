@@ -1,18 +1,25 @@
-/**
- * Users routes — Sprint 1 placeholder.
- * GET  /api/v1/users
- * POST /api/v1/users
- * PUT  /api/v1/users/:id
- * PATCH /api/v1/users/:id/status
- * @see docs/API_SPECIFICATION_v1.md
- */
 import { Router } from "express";
+import * as usersController from "./users.controller.js";
+import {
+  validateCreateUser,
+  validateListUsers,
+  validateUpdateUser,
+  validateUserId,
+  validateUserStatus,
+} from "./users.validation.js";
+import { authenticate } from "../../middlewares/auth.middleware.js";
+import { authorize } from "../../middlewares/role.middleware.js";
 
 const router = Router();
 
-// router.get("/", ...);
-// router.post("/", ...);
-// router.put("/:id", ...);
-// router.patch("/:id/status", ...);
+router.use(authenticate);
+router.use(authorize("super_admin"));
+
+router.get("/", validateListUsers, usersController.getUsers);
+router.get("/:id", validateUserId, usersController.getUserById);
+router.post("/", validateCreateUser, usersController.createUser);
+router.put("/:id", validateUpdateUser, usersController.updateUser);
+router.patch("/:id/status", validateUserStatus, usersController.setUserStatus);
+router.post("/:id/reset-password", validateUserId, usersController.resetUserPassword);
 
 export default router;

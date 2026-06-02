@@ -262,12 +262,18 @@ GET /programs
 ### Filters
 
 ```http
-?status=running
+?status=in_progress
 
 ?clientId=xxx
 
 ?trainerId=xxx
+
+?search=gen ai
 ```
+
+### Response
+
+Each program includes planning fields (`deliveryUnit`, `commitmentValue`, …), progress (`completedValue`, `remainingValue`, `progressPercentage`), and `programHealth`.
 
 ---
 
@@ -275,6 +281,98 @@ GET /programs
 
 ```http
 GET /programs/:id
+```
+
+Returns enriched program with normalized status, progress, health, and schedule estimates.
+
+---
+
+## Get Program Planner
+
+```http
+GET /programs/:id/planner
+```
+
+### Access
+
+Operations, Admin
+
+### Response
+
+```json
+{
+  "success": true,
+  "data": {
+    "program": {},
+    "planner": {
+      "commitment": {},
+      "progress": {},
+      "schedule": {},
+      "workingDays": {},
+      "sessionFrequency": "daily",
+      "dailyAllocation": 2,
+      "holidays": {},
+      "health": {}
+    }
+  }
+}
+```
+
+---
+
+## Calculate Program Plan
+
+```http
+POST /programs/calculate-plan
+```
+
+### Access
+
+Operations, Admin
+
+### Request
+
+```json
+{
+  "deliveryUnit": "hours",
+  "commitmentValue": 40,
+  "dailyAllocation": 2,
+  "startDate": "2026-06-01",
+  "sessionFrequency": "daily",
+  "workingDays": {
+    "monday": true,
+    "tuesday": true,
+    "wednesday": true,
+    "thursday": true,
+    "friday": true,
+    "saturday": true,
+    "sunday": false
+  },
+  "holidayDates": [],
+  "clientHolidayDates": []
+}
+```
+
+### Notes
+
+* `dailyAllocation` is **required** when `deliveryUnit` is `hours` or `days`.
+* `dailyAllocation` is **not required** when `deliveryUnit` is `months`.
+* Working-day checkboxes control which weekdays count; Sunday is excluded by default.
+
+### Response
+
+```json
+{
+  "success": true,
+  "data": {
+    "deliveryUnit": "hours",
+    "commitmentValue": 40,
+    "dailyAllocation": 2,
+    "estimatedWorkingDays": 20,
+    "estimatedCompletionDate": "2026-06-28T00:00:00.000Z",
+    "endDate": "2026-06-28T00:00:00.000Z"
+  }
+}
 ```
 
 ---
@@ -289,15 +387,50 @@ POST /programs
 
 ```json
 {
-  "programName": "Gen AI",
+  "programName": "Gen AI Fundamentals",
   "clientId": "...",
   "skillset": "Artificial Intelligence",
   "mode": "online",
   "studentCount": 120,
   "startDate": "2026-06-01",
   "endDate": "2026-07-15",
-  "committedHours": 60
+  "deliveryUnit": "hours",
+  "commitmentValue": 40,
+  "dailyAllocation": 2,
+  "sessionFrequency": "daily",
+  "workingDays": {
+    "monday": true,
+    "tuesday": true,
+    "wednesday": true,
+    "thursday": true,
+    "friday": true,
+    "saturday": true,
+    "sunday": false
+  },
+  "primaryTrainerId": "...",
+  "remarks": ""
 }
+```
+
+### Planning Examples
+
+| Type | deliveryUnit | commitmentValue | dailyAllocation |
+| ---- | ------------ | ----------------- | --------------- |
+| 40 Hour AI Program | hours | 40 | 2 |
+| 20 Day CRT Program | days | 20 | 1 |
+| 3 Month Internship | months | 3 | (optional) |
+
+### Status Values
+
+```json
+[
+  "planned",
+  "in_progress",
+  "on_hold",
+  "delayed",
+  "completed",
+  "cancelled"
+]
 ```
 
 ---
@@ -307,6 +440,8 @@ POST /programs
 ```http
 PUT /programs/:id
 ```
+
+Same body fields as create, plus `status` on update.
 
 ---
 
@@ -430,6 +565,32 @@ GET /trainers/:id/sessions
 GET /rooms
 ```
 
+### Query Params
+
+```http
+?page=1
+&limit=10
+&search=conference
+&status=available
+&roomType=physical
+```
+
+### Access
+
+Super Admin, Operations
+
+---
+
+## Get Room By ID
+
+```http
+GET /rooms/:id
+```
+
+### Access
+
+Super Admin, Operations
+
 ---
 
 ## Create Room
@@ -438,6 +599,25 @@ GET /rooms
 POST /rooms
 ```
 
+### Request
+
+```json
+{
+  "roomName": "Conference Room A",
+  "roomType": "physical",
+  "capacity": 30,
+  "location": "Floor 2, Hyderabad",
+  "status": "available",
+  "description": "Projector and whiteboard"
+}
+```
+
+`roomCode` is auto-generated (e.g. `ROM-00001`).
+
+### Access
+
+Super Admin, Operations
+
 ---
 
 ## Update Room
@@ -445,6 +625,22 @@ POST /rooms
 ```http
 PUT /rooms/:id
 ```
+
+### Access
+
+Super Admin, Operations
+
+---
+
+## Delete Room
+
+```http
+DELETE /rooms/:id
+```
+
+### Access
+
+Super Admin
 
 ---
 
@@ -582,59 +778,86 @@ POST /sessions/check-availability
 
 # RUNBOOKS MODULE
 
+Excel import, versioning, approval workflow. Approved runbooks are immutable.
+
+## Download Template
+
+```http
+GET /runbooks/template
+```
+
+## Validate Import (Excel upload)
+
+```http
+POST /runbooks/import/validate
+Content-Type: multipart/form-data
+```
+
+Returns `validRows`, `invalidRows`, `warnings` (Depends On — non-blocking), `errorReportToken`.
+
+## Import Runbook
+
+```http
+POST /runbooks/import
+```
+
+### Body
+
+```json
+{
+  "programId": "...",
+  "assignedTrainerId": "...",
+  "track": "Core",
+  "trainingLevel": "beginner",
+  "description": "",
+  "reviewDate": "2026-06-10",
+  "rows": []
+}
+```
+
 ## Get Runbooks
 
 ```http
-GET /runbooks
+GET /runbooks?programId=&status=&search=
 ```
 
----
+Trainers see only runbooks where `assignedTrainerId` matches their trainer profile.
 
-## Upload Runbook
+## Get Runbook / Items
 
 ```http
-POST /runbooks
+GET /runbooks/:id
+GET /runbooks/:id/items
 ```
 
-### Form Data
+## Update Metadata (draft / in_review only)
 
 ```http
-file
-
-title
-
-version
-
-programId
+PATCH /runbooks/:id
 ```
 
----
-
-## Update Runbook
+## Item CRUD & Reorder (draft / in_review; ops + assigned trainer)
 
 ```http
-PUT /runbooks/:id
+POST   /runbooks/:id/items
+PATCH  /runbooks/:id/items/:itemId
+DELETE /runbooks/:id/items/:itemId
+PATCH  /runbooks/:id/items/reorder
 ```
 
----
+### Reorder body
 
-## Approve Runbook
-
-```http
-POST /runbooks/:id/approve
+```json
+{ "orderedIds": ["itemId1", "itemId2"] }
 ```
 
-### Access
-
-Operations
-Admin
-
----
-
-## Reject Runbook
+## Workflow
 
 ```http
+POST /runbooks/:id/submit
+POST /runbooks/:id/approve    # operations, super_admin
 POST /runbooks/:id/reject
+POST /runbooks/:id/archive
 ```
 
 ---
@@ -729,7 +952,61 @@ GET /dashboard/recent-activities
 
 ---
 
+# SETTINGS MODULE
+
+## Get Organization Branding (public read)
+
+```http
+GET /settings/branding
+```
+
+Returns: `organizationName`, `logoUrl`, `primaryThemeColor` — no authentication required.
+
+## Get Organization Settings
+
+```http
+GET /settings
+```
+
+Access: super_admin
+
+## Update Organization Settings
+
+```http
+PUT /settings
+```
+
+Body: `organizationName`, `logoUrl`, `primaryThemeColor`, `timezone`, `defaultSessionDurationMinutes`
+
+Access: super_admin
+
+---
+
 # REPORTS MODULE
+
+## Trainer Utilization
+
+```http
+GET /reports/trainer-utilization
+```
+
+## Program Health
+
+```http
+GET /reports/program-health
+```
+
+## Session Delivery Metrics
+
+```http
+GET /reports/session-delivery
+```
+
+## Leave Statistics
+
+```http
+GET /reports/leave-statistics
+```
 
 ## Program Report
 
@@ -759,6 +1036,30 @@ GET /reports/rooms
 
 ```http
 GET /reports/runbooks
+```
+
+---
+
+## My Assigned Programs (Trainer)
+
+```http
+GET /programs/mine
+```
+
+---
+
+## Leave Statistics (List module)
+
+```http
+GET /leave-requests/stats
+```
+
+---
+
+## Calendar Layers
+
+```http
+GET /calendar/events?layer=sessions|leaves|both
 ```
 
 ---

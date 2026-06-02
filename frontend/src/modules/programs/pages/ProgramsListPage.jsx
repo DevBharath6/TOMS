@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import PageContainer from "@/components/common/PageContainer";
+import EmptyState from "@/components/common/EmptyState";
+import ErrorState from "@/components/common/ErrorState";
+import { ListPageSkeleton } from "@/components/common/PageSkeleton";
+import TableToolbar from "@/components/tables/TableToolbar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -27,18 +30,12 @@ export default function ProgramsListPage() {
   const [clientId, setClientId] = useState("");
 
   const filters = { page, limit: 10, search, status, clientId };
-  const { data, isLoading, isError, error } = usePrograms(filters);
+  const { data, isLoading, isError, error, refetch } = usePrograms(filters);
   const { data: formOptions } = useProgramFormOptions();
 
   const programs = data?.programs ?? [];
   const pagination = data?.pagination;
   const clients = formOptions?.clients ?? [];
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-  };
 
   return (
     <PageContainer
@@ -53,54 +50,60 @@ export default function ProgramsListPage() {
         </Button>
       }
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <form onSubmit={handleSearch} className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search programs..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="pl-9"
-          />
-        </form>
-
-        <Select value={status || "all"} onValueChange={(v) => { setPage(1); setStatus(v === "all" ? "" : v); }}>
-          <SelectTrigger className="w-full lg:w-[160px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {programStatuses.map((s) => (
-              <SelectItem key={s} value={s}>
-                {programStatusLabels[s]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={clientId || "all"} onValueChange={(v) => { setPage(1); setClientId(v === "all" ? "" : v); }}>
-          <SelectTrigger className="w-full lg:w-[200px]">
-            <SelectValue placeholder="Client" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All clients</SelectItem>
-            {clients.map((c) => (
-              <SelectItem key={c._id} value={c._id}>
-                {c.clientName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <TableToolbar
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
+        onSearchSubmit={() => {
+          setPage(1);
+          setSearch(searchInput.trim());
+        }}
+        searchPlaceholder="Search programs…"
+        filters={
+          <>
+            <Select value={status || "all"} onValueChange={(v) => { setPage(1); setStatus(v === "all" ? "" : v); }}>
+              <SelectTrigger className="w-full lg:w-[160px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {programStatuses.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {programStatusLabels[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={clientId || "all"} onValueChange={(v) => { setPage(1); setClientId(v === "all" ? "" : v); }}>
+              <SelectTrigger className="w-full lg:w-[200px]">
+                <SelectValue placeholder="Client" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All clients</SelectItem>
+                {clients.map((c) => (
+                  <SelectItem key={c._id} value={c._id}>
+                    {c.clientName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
 
       {isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
+        <ListPageSkeleton />
       ) : isError ? (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
-          {error.message}
-        </div>
+        <ErrorState message={error?.message} onRetry={() => refetch()} />
+      ) : programs.length === 0 ? (
+        <EmptyState
+          title="No programs found"
+          description={search || status || clientId ? "Try adjusting your filters." : "Create your first program to get started."}
+          action={
+            <Button asChild>
+              <Link to={ROUTES.PROGRAM_CREATE}>Create program</Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           <ProgramsTable programs={programs} />

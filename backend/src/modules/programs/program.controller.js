@@ -1,5 +1,16 @@
 import * as programService from "./program.service.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
+import { ApiError } from "../../utils/ApiError.js";
+import Trainer from "../../models/Trainer.model.js";
+
+const resolveTrainerScope = async (req) => {
+  if (req.user.role !== "trainer") return null;
+  const trainer = await Trainer.findOne({ userId: req.user._id });
+  if (!trainer) {
+    throw new ApiError(403, "Trainer profile not found");
+  }
+  return trainer._id;
+};
 
 export const getFormOptions = asyncHandler(async (_req, res) => {
   const data = await programService.getFormOptions();
@@ -7,6 +18,24 @@ export const getFormOptions = asyncHandler(async (_req, res) => {
   res.status(200).json({
     success: true,
     message: "Form options retrieved successfully",
+    data,
+  });
+});
+
+export const getMyPrograms = asyncHandler(async (req, res) => {
+  const trainerId = await resolveTrainerScope(req);
+
+  const data = await programService.getMyPrograms({
+    page: req.query.page,
+    limit: req.query.limit,
+    search: req.query.search,
+    status: req.query.status,
+    trainerId,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Assigned programs retrieved successfully",
     data,
   });
 });
@@ -88,19 +117,33 @@ export const assignTrainer = asyncHandler(async (req, res) => {
   });
 });
 
-export const getProgramSessions = asyncHandler(async (_req, res) => {
+export const getProgramSessions = asyncHandler(async (req, res) => {
+  const sessions = await programService.getProgramSessions(req.params.id);
+
   res.status(200).json({
     success: true,
     message: "Program sessions retrieved successfully",
-    data: { sessions: [] },
+    data: { sessions },
   });
 });
 
-export const getProgramRunbooks = asyncHandler(async (_req, res) => {
+export const getProgramRunbooks = asyncHandler(async (req, res) => {
+  const runbooks = await programService.getProgramRunbooks(req.params.id, req.user);
+
   res.status(200).json({
     success: true,
     message: "Program runbooks retrieved successfully",
-    data: { runbooks: [] },
+    data: { runbooks },
+  });
+});
+
+export const getActiveProgramRunbook = asyncHandler(async (req, res) => {
+  const runbook = await programService.getActiveProgramRunbook(req.params.id, req.user);
+
+  res.status(200).json({
+    success: true,
+    message: "Active runbook retrieved successfully",
+    data: { runbook },
   });
 });
 

@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "seed:admin": "node scripts/seedAdmin.js"
+    "seed:admin": "node scripts/seedAdmin.js",
+    "migrate:programs": "node scripts/migrate-program-planning.js",
+    "migrate:runbooks": "node scripts/migrate-runbooks.js"
   },
   "keywords": [],
   "license": "UNLICENSED",
@@ -17,6 +19,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.9.3"
+    "mongoose": "^8.9.3",
+    "multer": "^2.1.1",
+    "xlsx": "^0.18.5"
   }
 }

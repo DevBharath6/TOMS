@@ -6,6 +6,7 @@ import {
   fetchProgramFormOptions,
   fetchProgramPlanner,
   fetchProgramReport,
+  fetchMyPrograms,
   fetchPrograms,
   updateProgram,
 } from "@/modules/programs/services/programService";
@@ -14,6 +15,7 @@ export const programKeys = {
   all: ["programs"],
   lists: () => [...programKeys.all, "list"],
   list: (filters) => [...programKeys.lists(), filters],
+  mine: (filters) => [...programKeys.all, "mine", filters],
   details: () => [...programKeys.all, "detail"],
   detail: (id) => [...programKeys.details(), id],
   formOptions: () => [...programKeys.all, "form-options"],
@@ -34,6 +36,15 @@ export function usePrograms(filters, options = {}) {
   return useQuery({
     queryKey: programKeys.list(filters),
     queryFn: () => fetchPrograms(filters),
+    placeholderData: (previous) => previous,
+    ...options,
+  });
+}
+
+export function useMyPrograms(filters, options = {}) {
+  return useQuery({
+    queryKey: programKeys.mine(filters),
+    queryFn: () => fetchMyPrograms(filters),
     placeholderData: (previous) => previous,
     ...options,
   });

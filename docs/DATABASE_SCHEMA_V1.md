@@ -189,7 +189,7 @@ Reusable Program Templates
 
 Purpose:
 
-Central Business Entity
+Central Business Entity — supports hours-, days-, and months-based delivery planning.
 
 ```js
 {
@@ -211,10 +211,41 @@ Central Business Entity
 
   endDate: Date,
 
+  // Planning
+  deliveryUnit: String,
+  commitmentValue: Number,
+  dailyAllocation: Number,
+  sessionFrequency: String,
+  workingDays: {
+    monday: Boolean,
+    tuesday: Boolean,
+    wednesday: Boolean,
+    thursday: Boolean,
+    friday: Boolean,
+    saturday: Boolean,
+    sunday: Boolean
+  },
+
+  // Future scheduling (Sprint 4+) — stored, not yet managed in UI
+  holidayDates: [Date],
+  clientHolidayDates: [Date],
+  trainerLeaveDates: [Date],
+
+  // Progress (auto-calculated)
+  completedValue: Number,
+  remainingValue: Number,
+  progressPercentage: Number,
+
+  // Schedule estimates (from planning calculator)
+  estimatedCompletionDate: Date,
+  estimatedWorkingDays: Number,
+
+  // Health (auto-calculated)
+  programHealth: String,
+
+  // Legacy hour mirrors (synced when deliveryUnit is "hours")
   committedHours: Number,
-
   completedHours: Number,
-
   remainingHours: Number,
 
   primaryTrainerId: ObjectId,
@@ -242,16 +273,83 @@ Mode
 ]
 ```
 
+Delivery Unit
+
+```js
+[
+  "hours",
+  "days",
+  "months"
+]
+```
+
+Session Frequency
+
+```js
+[
+  "daily",
+  "weekdays",
+  "alternate_days",
+  "custom"
+]
+```
+
+Default Working Days
+
+```js
+{
+  monday: true,
+  tuesday: true,
+  wednesday: true,
+  thursday: true,
+  friday: true,
+  saturday: true,
+  sunday: false
+}
+```
+
+Program Health
+
+```js
+[
+  "healthy",
+  "at_risk",
+  "delayed"
+]
+```
+
 Status
+
+```js
+[
+  "planned",
+  "in_progress",
+  "on_hold",
+  "delayed",
+  "completed",
+  "cancelled"
+]
+```
+
+Legacy Status (read compatibility only)
 
 ```js
 [
   "upcoming",
   "running",
-  "completed",
-  "paused",
-  "cancelled"
+  "paused"
 ]
+```
+
+Indexes
+
+```js
+clientId
+status
+programHealth
+deliveryUnit
+primaryTrainerId
+programName
 ```
 
 ---
@@ -371,34 +469,47 @@ Status
 
 Purpose:
 
-Training Material Management
+Versioned training runbooks per program (Excel import + online editing). Approved versions are immutable.
 
 ```js
 {
   _id: ObjectId,
 
   programId: ObjectId,
+  programCode: String,           // denormalized from program
+  assignedTrainerId: ObjectId,   // ref trainers
+  track: String,                 // metadata-level track
 
-  trainerId: ObjectId,
-
-  title: String,
-
-  version: String,
-
-  fileUrl: String,
-
-  fileType: String,
-
+  version: String,               // e.g. v1
+  versionNumber: Number,
+  ownerId: ObjectId,             // ref users
+  trainingLevel: String,         // beginner | intermediate | advanced
   status: String,
+  description: String,
+  reviewDate: Date,
+  sourceFileName: String,
 
+  itemCount: Number,
+  validRowCount: Number,
+  invalidRowCount: Number,
+
+  analytics: {
+    totalTopics: Number,
+    completedTopics: Number,
+    pendingTopics: Number,
+    skippedTopics: Number,
+    movedTopics: Number,
+    coveragePercentage: Number,
+    expectedTotalHours: Number
+  },
+
+  submittedAt: Date,
   approvedBy: ObjectId,
-
   approvedAt: Date,
+  rejectionRemarks: String,
 
-  lastUpdated: Date,
-
-  remarks: String,
-
+  createdBy: ObjectId,
+  updatedBy: ObjectId,
   createdAt: Date,
   updatedAt: Date
 }
@@ -407,11 +518,61 @@ Training Material Management
 Status
 
 ```js
-[
-  "pending",
-  "approved",
-  "needs_update"
-]
+["draft", "in_review", "approved", "archived", "outdated"]
+```
+
+---
+
+# COLLECTION: runbook_items
+
+Purpose:
+
+Individual topics/rows within a runbook version.
+
+```js
+{
+  _id: ObjectId,
+  runbookId: ObjectId,
+  programId: ObjectId,
+
+  rowNumber: Number,
+  sortOrder: Number,
+  day: Number,
+  track: String,
+  module: String,
+  section: String,
+  topicUid: String,              // unique per runbook version
+  topic: String,
+  detailedSubTopics: String,
+  learningOutcome: String,
+  toolsSoftware: String,
+  estimatedDurationHours: Number,
+  sessionType: String,
+  prerequisites: String,
+  practiceTask: String,
+  assignment: String,
+  projectActivity: String,
+  referenceMaterial: String,
+  assignee: String,
+  priority: String,              // high | medium | low
+  dependsOn: String,             // Topic UID reference (warning-only on import)
+  plannedDate: Date,
+  actualDate: Date,
+  status: String,
+  remarks: String,
+  sessionGenerated: Boolean,
+  sessionGenerationStatus: String,
+  linkedSessionId: ObjectId,
+
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+Item status
+
+```js
+["planned", "in_progress", "completed", "skipped", "moved"]
 ```
 
 ---
@@ -548,6 +709,29 @@ User
 
 ---
 
+# COLLECTION: organization_settings
+
+Purpose:
+
+Single-document organization configuration (singleton `singletonKey: "default"`)
+
+```js
+{
+  _id: ObjectId,
+  singletonKey: String,          // always "default"
+  organizationName: String,
+  logoUrl: String,
+  primaryThemeColor: String,     // hex e.g. #2563eb
+  timezone: String,
+  defaultSessionDurationMinutes: Number,
+  updatedBy: ObjectId,           // ref users
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+---
+
 # CRITICAL BUSINESS RULES
 
 1. Session cannot be created if trainer is unavailable.
@@ -563,3 +747,9 @@ User
 6. Runbooks require approval workflow.
 
 7. Every major action must create an activity log.
+
+8. `dailyAllocation` is required for `hours` and `days` programs; optional for `months`.
+
+9. `completedValue`, `remainingValue`, and `progressPercentage` are derived from commitment and delivery.
+
+10. `programHealth` is derived from schedule vs actual progress (not manually set).

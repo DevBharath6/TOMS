@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import UnsavedChangesDialog from "@/components/common/UnsavedChangesDialog";
+import FormActions from "@/components/forms/FormActions";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -45,6 +48,10 @@ export default function TrainerForm({
     resolver: zodResolver(isEdit ? updateTrainerSchema : createTrainerSchema),
     defaultValues: trainerDefaultValues,
   });
+
+  const { isBlocked, confirmLeave, cancelLeave } = useUnsavedChangesGuard(
+    form.formState.isDirty
+  );
 
   useEffect(() => {
     if (isEdit && trainer) {
@@ -261,13 +268,18 @@ export default function TrainerForm({
           </p>
         )}
 
-        <div className="flex justify-end gap-2">
+        <FormActions>
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEdit ? "Save changes" : "Create trainer"}
           </Button>
-        </div>
+        </FormActions>
       </form>
+      <UnsavedChangesDialog
+        open={isBlocked}
+        onStay={cancelLeave}
+        onLeave={confirmLeave}
+      />
     </Form>
   );
 }
