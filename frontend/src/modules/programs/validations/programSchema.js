@@ -61,6 +61,7 @@ const communityLinksSchema = z.object({
   whatsapp: optionalUrlField,
   telegram: optionalUrlField,
   discord: optionalUrlField,
+  communityUrl: optionalUrlField,
 });
 
 const dateOrderRefine = (data, ctx) => {

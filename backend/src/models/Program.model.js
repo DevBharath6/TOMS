@@ -30,6 +30,7 @@ const communityLinksSchema = new mongoose.Schema(
     whatsapp: { type: String, trim: true, default: "" },
     telegram: { type: String, trim: true, default: "" },
     discord: { type: String, trim: true, default: "" },
+    communityUrl: { type: String, trim: true, default: "" },
   },
   { _id: false }
 );

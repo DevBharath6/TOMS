@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar, Header } from "@/components/layout";
+import CommandPalette from "@/components/common/CommandPalette";
 import { PAGE_META } from "@/app/router/protectedRouteConfig";
 import { ROUTES } from "@/constants/routes";
 
@@ -19,6 +20,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-muted/30">
+      <CommandPalette />
       <div
         className={`fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 md:hidden ${
           sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"

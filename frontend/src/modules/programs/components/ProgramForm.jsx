@@ -205,6 +205,7 @@ export default function ProgramForm({
         whatsapp: values.communityLinks?.whatsapp?.trim() || "",
         telegram: values.communityLinks?.telegram?.trim() || "",
         discord: values.communityLinks?.discord?.trim() || "",
+        communityUrl: values.communityLinks?.communityUrl?.trim() || "",
       },
       ...(values.primaryTrainerId ? { primaryTrainerId: values.primaryTrainerId } : {}),
       secondaryTrainerIds: values.secondaryTrainerIds || [],

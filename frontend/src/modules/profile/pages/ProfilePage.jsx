@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROUTES } from "@/constants/routes";
 import { ROLE_LABELS } from "@/constants/roles";
+import { resolveUserRoles } from "@/constants/rbac";
 import { useAuth } from "@/context/AuthContext";
 import {
   useProfile,
@@ -191,7 +192,16 @@ export default function ProfilePage() {
             <dl className="space-y-3">
               <InfoRow label="Employee ID" value={user.employeeId || "—"} />
               <InfoRow label="Email" value={user.email} />
-              <InfoRow label="Role" value={ROLE_LABELS[user.role] || user.role} />
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:gap-4">
+                <dt className="text-sm text-muted-foreground">Roles</dt>
+                <dd className="flex flex-wrap justify-start gap-1 sm:justify-end">
+                  {resolveUserRoles(user).map((role) => (
+                    <Badge key={role} variant="outline">
+                      {ROLE_LABELS[role] || role}
+                    </Badge>
+                  ))}
+                </dd>
+              </div>
               <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-4">
                 <dt className="text-sm text-muted-foreground">Status</dt>
                 <dd>

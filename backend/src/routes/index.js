@@ -15,6 +15,8 @@ import settingsRoutes from "../modules/settings/settings.routes.js";
 import usersRoutes from "../modules/users/users.routes.js";
 import profileRoutes from "../modules/profile/profile.routes.js";
 import publicRoutes from "../modules/public/public.routes.js";
+import advertisementRoutes from "../modules/advertisements/advertisement.routes.js";
+import studentRoutes from "../modules/students/student.routes.js";
 
 const router = Router();
 
@@ -34,5 +36,7 @@ router.use("/reports", reportsRoutes);
 router.use("/settings", settingsRoutes);
 router.use("/users", usersRoutes);
 router.use("/profile", profileRoutes);
+router.use("/advertisements", advertisementRoutes);
+router.use("/students", studentRoutes);
 
 export default router;

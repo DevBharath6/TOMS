@@ -11,8 +11,8 @@ export const getBranding = asyncHandler(async (_req, res) => {
   });
 });
 
-export const getPrograms = asyncHandler(async (_req, res) => {
-  const programs = await publicService.getPublicPrograms();
+export const getPrograms = asyncHandler(async (req, res) => {
+  const programs = await publicService.getPublicPrograms({ search: req.query.search });
   res.status(200).json({
     success: true,
     message: "Public programs retrieved",
@@ -42,4 +42,14 @@ export const getProgramSessions = asyncHandler(async (req, res) => {
     message: "Public sessions retrieved",
     data,
   });
+});
+
+export const getAdvertisements = asyncHandler(async (req, res) => {
+  const data = await publicService.getPublicAdvertisements(req.query.area);
+  res.status(200).json({ success: true, message: "Advertisements retrieved", data });
+});
+
+export const getContact = asyncHandler(async (_req, res) => {
+  const contact = await publicService.getPublicContact();
+  res.status(200).json({ success: true, message: "Contact info", data: contact });
 });

@@ -33,12 +33,19 @@ export const communityLinkFields = [
     placeholder: "https://discord.gg/…",
     hint: "Server invite link",
   },
+  {
+    key: "communityUrl",
+    label: "Community URL",
+    placeholder: "https://…",
+    hint: "Optional general community or LMS link",
+  },
 ];
 
 export const defaultCommunityLinks = {
   whatsapp: "",
   telegram: "",
   discord: "",
+  communityUrl: "",
 };
 
 export const defaultWorkingDays = {

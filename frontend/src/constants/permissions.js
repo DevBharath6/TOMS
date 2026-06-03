@@ -4,7 +4,9 @@ import {
   CalendarClock,
   DoorOpen,
   FileText,
+  GraduationCap,
   LayoutDashboard,
+  Megaphone,
   Settings,
   UserCircle,
   Users,
@@ -22,6 +24,8 @@ const ALL_ROLES = [
 ];
 
 const ADMIN_OPS = [ROLES.SUPER_ADMIN, ROLES.OPERATIONS];
+
+const STUDENT_READERS = [ROLES.SUPER_ADMIN, ROLES.OPERATIONS, ROLES.SALES];
 
 /**
  * Which roles may access each route path.
@@ -58,6 +62,17 @@ export const ROUTE_ACCESS = {
   [ROUTES.MY_SESSIONS]: [ROLES.TRAINER],
   [ROUTES.MY_RUNBOOKS]: [ROLES.TRAINER],
   [ROUTES.LEAVES]: [ROLES.SUPER_ADMIN, ROLES.OPERATIONS, ROLES.TRAINER],
+  [ROUTES.ADVERTISEMENTS]: ADMIN_OPS,
+  [ROUTES.ADVERTISEMENT_CREATE]: ADMIN_OPS,
+  [ROUTES.ADVERTISEMENT_DETAIL]: ADMIN_OPS,
+  [ROUTES.ADVERTISEMENT_EDIT]: ADMIN_OPS,
+  [ROUTES.STUDENTS]: STUDENT_READERS,
+  [ROUTES.STUDENT_DETAIL]: STUDENT_READERS,
+  [ROUTES.STUDENT_CREATE]: ADMIN_OPS,
+  [ROUTES.STUDENT_EDIT]: ADMIN_OPS,
+  [ROUTES.STUDENT_IMPORT]: ADMIN_OPS,
+  [ROUTES.PORTAL]: ALL_ROLES,
+  [ROUTES.PORTAL_HOME]: ALL_ROLES,
 };
 
 /**
@@ -165,6 +180,22 @@ export const NAVIGATION_ITEMS = [
     path: ROUTES.MY_RUNBOOKS,
     icon: FileText,
     roles: [ROLES.TRAINER],
+  },
+  {
+    key: "advertisements",
+    label: "Advertisements",
+    path: ROUTES.ADVERTISEMENTS,
+    icon: Megaphone,
+    roles: ADMIN_OPS,
+    permission: PERMISSIONS.ADVERTISEMENTS_VIEW,
+  },
+  {
+    key: "students",
+    label: "Students",
+    path: ROUTES.STUDENTS,
+    icon: GraduationCap,
+    roles: STUDENT_READERS,
+    permission: PERMISSIONS.STUDENTS_VIEW,
   },
   {
     key: "leave-requests",

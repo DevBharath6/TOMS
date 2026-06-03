@@ -11,8 +11,9 @@ async function publicRequest(path) {
 
 export const fetchPublicBranding = () => publicRequest("/public/branding");
 
-export const fetchPublicPrograms = async () => {
-  const data = await publicRequest("/public/programs");
+export const fetchPublicPrograms = async (search = "") => {
+  const q = search ? `?search=${encodeURIComponent(search)}` : "";
+  const data = await publicRequest(`/public/programs${q}`);
   return data.programs;
 };
 
@@ -21,6 +22,12 @@ export const fetchPublicProgram = async (code) => {
   return data.program;
 };
 
-export const fetchPublicProgramSessions = async (code) => publicRequest(
-  `/public/programs/${encodeURIComponent(code)}/sessions`
-);
+export const fetchPublicProgramSessions = async (code) =>
+  publicRequest(`/public/programs/${encodeURIComponent(code)}/sessions`);
+
+export const fetchPublicAdvertisements = async (area) => {
+  const q = area ? `?area=${encodeURIComponent(area)}` : "";
+  return publicRequest(`/public/advertisements${q}`);
+};
+
+export const fetchPublicContact = () => publicRequest("/public/contact");

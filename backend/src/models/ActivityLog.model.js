@@ -13,9 +13,19 @@ export const ACTIVITY_ACTIONS = [
   "activate",
   "hold",
   "complete",
+  "create",
+  "update",
+  "import",
 ];
 
-export const ACTIVITY_ENTITY_TYPES = ["program", "session", "trainer", "user"];
+export const ACTIVITY_ENTITY_TYPES = [
+  "program",
+  "session",
+  "trainer",
+  "user",
+  "advertisement",
+  "student",
+];
 
 const activityLogSchema = new mongoose.Schema(
   {

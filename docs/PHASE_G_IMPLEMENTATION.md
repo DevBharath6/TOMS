@@ -9,10 +9,11 @@ See architecture: `docs/PHASE_G_STUDENT_PORTAL_ARCHITECTURE.md`.
 - Branding, program list, program detail, upcoming sessions
 - No authentication required
 
-### Portal preview UI
+### Portal UI (extended in Phase J)
 
-- `/portal` — browse programs, community links, upcoming sessions
-- Uses organization portal banner from Settings (Phase C)
+- Full multi-page portal at `/portal` — see `docs/PHASE_J_IMPLEMENTATION.md`
+- Home, programs, schedule, announcements, events, resources, contact
+- Uses organization branding (logo, banner) from Settings (Phase C)
 
 ## QA
 

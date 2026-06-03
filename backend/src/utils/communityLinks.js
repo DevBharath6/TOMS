@@ -1,15 +1,17 @@
-const LINK_KEYS = ["whatsapp", "telegram", "discord"];
+const LINK_KEYS = ["whatsapp", "telegram", "discord", "communityUrl"];
 
 const LABELS = {
   whatsapp: "WhatsApp",
   telegram: "Telegram",
   discord: "Discord",
+  communityUrl: "Community URL",
 };
 
 export const emptyCommunityLinks = () => ({
   whatsapp: "",
   telegram: "",
   discord: "",
+  communityUrl: "",
 });
 
 export const normalizeCommunityLinks = (input) => {
@@ -21,6 +23,7 @@ export const normalizeCommunityLinks = (input) => {
     whatsapp: String(input.whatsapp ?? "").trim(),
     telegram: String(input.telegram ?? "").trim(),
     discord: String(input.discord ?? "").trim(),
+    communityUrl: String(input.communityUrl ?? input.communityURL ?? "").trim(),
   };
 };
 

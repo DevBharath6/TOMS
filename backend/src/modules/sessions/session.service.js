@@ -63,7 +63,10 @@ const buildListFilter = ({
 
   if (programId) filter.programId = programId;
   if (trainerId) {
-    filter.$or = [{ trainerId }, { secondaryTrainerIds: trainerId }];
+    filter.$and = filter.$and || [];
+    filter.$and.push({
+      $or: [{ trainerId }, { secondaryTrainerIds: trainerId }],
+    });
   }
   if (roomId) filter.roomId = roomId;
   if (clientId) filter.clientId = clientId;
@@ -87,11 +90,10 @@ const buildListFilter = ({
 
   if (search) {
     const regex = new RegExp(search, "i");
-    filter.$or = [
-      { sessionCode: regex },
-      { topicCovered: regex },
-      { notes: regex },
-    ];
+    filter.$and = filter.$and || [];
+    filter.$and.push({
+      $or: [{ sessionCode: regex }, { topicCovered: regex }, { notes: regex }],
+    });
   }
 
   return filter;

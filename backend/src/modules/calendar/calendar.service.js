@@ -76,7 +76,18 @@ export const sessionToCalendarEvent = (session) => {
 
   const topic = doc.topicCovered ? ` — ${doc.topicCovered}` : "";
 
-
+  const trainerNames = [];
+  if (doc.trainerId?.userId) {
+    trainerNames.push(
+      `${doc.trainerId.userId.firstName} ${doc.trainerId.userId.lastName}`.trim()
+    );
+  }
+  for (const st of doc.secondaryTrainerIds || []) {
+    if (st?.userId) {
+      const name = `${st.userId.firstName} ${st.userId.lastName}`.trim();
+      if (name && !trainerNames.includes(name)) trainerNames.push(name);
+    }
+  }
 
   return {
 
@@ -110,11 +121,9 @@ export const sessionToCalendarEvent = (session) => {
 
       programName,
 
-      trainerName: doc.trainerId?.userId
+      trainerName: trainerNames[0] || "",
 
-        ? `${doc.trainerId.userId.firstName} ${doc.trainerId.userId.lastName}`
-
-        : "",
+      trainerNames,
 
       roomName: doc.roomId?.roomName,
 

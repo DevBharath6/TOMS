@@ -1,4 +1,4 @@
-import { Menu } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BrandingMark from "@/components/layout/BrandingMark";
 import UserMenu from "./UserMenu";
@@ -31,7 +31,19 @@ export default function Header({ title, description, onMenuClick }) {
         </div>
       </div>
 
-      <UserMenu />
+      <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          className="hidden gap-2 text-muted-foreground sm:flex"
+          onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="text-xs">Search</span>
+          <kbd className="rounded border bg-muted px-1 text-[10px]">Ctrl+K</kbd>
+        </Button>
+        <UserMenu />
+      </div>
     </header>
   );
 }
