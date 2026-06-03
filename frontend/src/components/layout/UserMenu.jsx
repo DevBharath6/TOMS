@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { ROUTES } from "@/constants/routes";
 import { ROLE_LABELS } from "@/constants/roles";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import UserAvatar from "@/components/common/UserAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,10 +18,6 @@ export default function UserMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const initials = user
-    ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || "U"
-    : "U";
-
   const handleLogout = () => {
     logout();
     navigate(ROUTES.LOGIN, { replace: true });
@@ -34,11 +30,7 @@ export default function UserMenu() {
           variant="ghost"
           className="relative h-9 gap-2 rounded-full pl-1 pr-2 hover:bg-accent"
         >
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar user={user} className="h-8 w-8" />
           <span className="hidden max-w-[120px] truncate text-sm font-medium sm:inline">
             {user ? user.firstName : "Account"}
           </span>
@@ -61,12 +53,18 @@ export default function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled className="cursor-default opacity-60">
+        <DropdownMenuItem
+          className="cursor-pointer"
+          onClick={() => navigate(ROUTES.PROFILE)}
+        >
           <User className="mr-2 h-4 w-4" />
-          Profile (soon)
+          My Profile
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">
+        <DropdownMenuItem
+          onClick={handleLogout}
+          className="cursor-pointer text-destructive focus:text-destructive"
+        >
           <LogOut className="mr-2 h-4 w-4" />
           Log out
         </DropdownMenuItem>

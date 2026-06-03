@@ -1,6 +1,7 @@
 import * as sessionService from "./session.service.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { sessionIncludesTrainer } from "../../utils/trainerIds.js";
 
 const resolveTrainerScope = async (req) => {
   if (req.user.role !== "trainer") {
@@ -30,6 +31,7 @@ export const getSessions = asyncHandler(async (req, res) => {
     date: req.query.date,
     from: req.query.from,
     to: req.query.to,
+    includeArchived: req.query.includeArchived,
   });
 
   res.status(200).json({
@@ -43,8 +45,7 @@ export const getSessionById = asyncHandler(async (req, res) => {
   const session = await sessionService.getSessionById(req.params.id);
   const trainerScope = await resolveTrainerScope(req);
 
-  const sessionTrainerId = session.trainerId?._id ?? session.trainerId;
-  if (trainerScope && sessionTrainerId.toString() !== trainerScope.toString()) {
+  if (trainerScope && !sessionIncludesTrainer(session, trainerScope)) {
     throw new ApiError(403, "You do not have permission to view this session");
   }
 
@@ -97,8 +98,7 @@ const assertTrainerOwnsSession = async (req, session) => {
   const trainerScope = await resolveTrainerScope(req);
   if (!trainerScope) return;
 
-  const sessionTrainerId = session.trainerId?._id ?? session.trainerId;
-  if (sessionTrainerId.toString() !== trainerScope.toString()) {
+  if (!sessionIncludesTrainer(session, trainerScope)) {
     throw new ApiError(403, "You do not have permission to modify this session");
   }
 };
@@ -158,5 +158,35 @@ export const rescheduleSession = asyncHandler(async (req, res) => {
     success: true,
     message: "Session rescheduled successfully",
     data: result,
+  });
+});
+
+export const getSessionArchivePreview = asyncHandler(async (req, res) => {
+  const preview = await sessionService.getSessionArchivePreview(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: "Archive preview",
+    data: preview,
+  });
+});
+
+export const archiveSession = asyncHandler(async (req, res) => {
+  const session = await sessionService.archiveSession(req.params.id, req.user._id, req.body);
+
+  res.status(200).json({
+    success: true,
+    message: "Session archived successfully",
+    data: { session },
+  });
+});
+
+export const restoreSession = asyncHandler(async (req, res) => {
+  const session = await sessionService.restoreSession(req.params.id, req.user._id, req.body);
+
+  res.status(200).json({
+    success: true,
+    message: "Session restored successfully",
+    data: { session },
   });
 });

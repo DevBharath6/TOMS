@@ -29,11 +29,13 @@ export const ROUTES = {
   REPORTS: "/reports",
   SETTINGS: "/settings",
   USERS: "/users",
+  PROFILE: "/profile",
   CHANGE_PASSWORD: "/change-password",
   MY_PROGRAMS: "/my-programs",
   MY_SESSIONS: "/my-sessions",
   MY_RUNBOOKS: "/my-runbooks",
   UNAUTHORIZED: "/unauthorized",
+  STUDENT_PORTAL: "/portal",
 };
 
-export const PUBLIC_ROUTES = [ROUTES.LOGIN];
+export const PUBLIC_ROUTES = [ROUTES.LOGIN, ROUTES.STUDENT_PORTAL];

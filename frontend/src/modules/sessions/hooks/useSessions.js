@@ -9,6 +9,8 @@ import {
   rescheduleSession,
   updateSession,
   updateSessionNotes,
+  archiveSession,
+  restoreSession,
 } from "@/modules/sessions/services/sessionService";
 
 export const sessionKeys = {
@@ -101,6 +103,28 @@ export function useUpdateSessionNotes() {
   return useMutation({
     mutationFn: updateSessionNotes,
     onSuccess: (session) => {
+      queryClient.invalidateQueries({ queryKey: sessionKeys.detail(session._id) });
+    },
+  });
+}
+
+export function useArchiveSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: archiveSession,
+    onSuccess: (session) => {
+      queryClient.invalidateQueries({ queryKey: sessionKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: sessionKeys.detail(session._id) });
+    },
+  });
+}
+
+export function useRestoreSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: restoreSession,
+    onSuccess: (session) => {
+      queryClient.invalidateQueries({ queryKey: sessionKeys.lists() });
       queryClient.invalidateQueries({ queryKey: sessionKeys.detail(session._id) });
     },
   });

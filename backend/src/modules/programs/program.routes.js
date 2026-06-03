@@ -8,8 +8,10 @@ import {
   validateProgramId,
   validateUpdateProgram,
 } from "./program.validation.js";
+import { validateLifecycleBody } from "./program.lifecycle.validation.js";
 import { authenticate } from "../../middlewares/auth.middleware.js";
 import { authorize } from "../../middlewares/role.middleware.js";
+import { uploadAvatar } from "../../middlewares/upload.middleware.js";
 
 const router = Router();
 
@@ -109,6 +111,68 @@ router.get(
   authorize(...programReaders),
   validateProgramId,
   programController.getProgramReport
+);
+
+router.get(
+  "/:id/lifecycle-preview",
+  authorize(...programWriters),
+  validateProgramId,
+  programController.getProgramLifecyclePreview
+);
+
+router.patch(
+  "/:id/activate",
+  authorize(...programWriters),
+  validateProgramId,
+  validateLifecycleBody,
+  programController.activateProgram
+);
+
+router.patch(
+  "/:id/hold",
+  authorize(...programWriters),
+  validateProgramId,
+  validateLifecycleBody,
+  programController.holdProgram
+);
+
+router.patch(
+  "/:id/complete",
+  authorize(...programWriters),
+  validateProgramId,
+  validateLifecycleBody,
+  programController.completeProgram
+);
+
+router.patch(
+  "/:id/archive",
+  authorize(...programWriters),
+  validateProgramId,
+  validateLifecycleBody,
+  programController.archiveProgram
+);
+
+router.patch(
+  "/:id/restore",
+  authorize(...programWriters),
+  validateProgramId,
+  validateLifecycleBody,
+  programController.restoreProgram
+);
+
+router.post(
+  "/:id/banner",
+  authorize(...programWriters),
+  validateProgramId,
+  uploadAvatar,
+  programController.uploadProgramBanner
+);
+
+router.delete(
+  "/:id/banner",
+  authorize(...programWriters),
+  validateProgramId,
+  programController.removeProgramBanner
 );
 
 export default router;

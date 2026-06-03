@@ -6,7 +6,7 @@ import Runbook from "../../models/Runbook.model.js";
 import LeaveRequest from "../../models/LeaveRequest.model.js";
 import { enrichProgramMetrics, normalizeProgramStatus } from "../../utils/programHealth.js";
 
-const ACTIVE_STATUSES = new Set(["planned", "in_progress", "on_hold"]);
+const ACTIVE_STATUSES = new Set(["active", "on_hold", "planned", "in_progress", "draft"]);
 const BOOKED_SESSION_STATUSES = ["scheduled", "completed", "rescheduled"];
 
 /** Rough monthly capacity per room (8h × 22 working days). */

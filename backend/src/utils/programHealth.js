@@ -1,18 +1,15 @@
 import { toDateOnly } from "./programCalculator.js";
+import {
+  LEGACY_PROGRAM_STATUS_MAP,
+  normalizeProgramStatus,
+} from "./programStatus.js";
 
 export const PROGRAM_HEALTH = ["healthy", "at_risk", "delayed"];
 
-/** Map legacy statuses to the new lifecycle. */
-export const LEGACY_STATUS_MAP = {
-  upcoming: "planned",
-  running: "in_progress",
-  paused: "on_hold",
-  completed: "completed",
-  cancelled: "cancelled",
-};
+/** @deprecated Use LEGACY_PROGRAM_STATUS_MAP from programStatus.js */
+export const LEGACY_STATUS_MAP = LEGACY_PROGRAM_STATUS_MAP;
 
-export const normalizeProgramStatus = (status) =>
-  LEGACY_STATUS_MAP[status] || status || "planned";
+export { normalizeProgramStatus };
 
 /**
  * Time-based expected progress (0–100) between start and estimated end.
@@ -53,7 +50,7 @@ export const calculateProgramHealth = ({
     return "healthy";
   }
 
-  if (normalizedStatus === "cancelled") {
+  if (normalizedStatus === "archived" || normalizedStatus === "on_hold") {
     return "healthy";
   }
 
@@ -61,10 +58,6 @@ export const calculateProgramHealth = ({
   const scheduleEnd = toDateOnly(estimatedCompletionDate || endDate);
 
   if (scheduleEnd && today > scheduleEnd && actualProgress < 100) {
-    return "delayed";
-  }
-
-  if (normalizedStatus === "delayed") {
     return "delayed";
   }
 

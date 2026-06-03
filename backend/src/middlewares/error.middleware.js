@@ -53,6 +53,7 @@ export const errorHandler = (err, _req, res, _next) => {
     success: false,
     message: error.message,
     errors: error.errors?.length ? error.errors : [],
+    ...(error.data && { data: error.data }),
     ...(env.isDevelopment && !error.isOperational && { stack: err.stack }),
   });
 };

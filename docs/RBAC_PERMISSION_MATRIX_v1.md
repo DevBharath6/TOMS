@@ -7,6 +7,8 @@ Actions: **V** View · **C** Create · **E** Edit · **D** Delete · **A** Appro
 | Dashboard | V | V | V | V |
 | Clients | V,C,E,D | V,C,E | V | V,C,E |
 | Programs | V,C,E,D | V,C,E,D | V* | — |
+
+Program lifecycle (Phase A): `draft`, `active`, `on_hold`, `completed`, `archived` — no hard delete.
 | Trainers | V,C,E,D | V,C,E,D | V* | — |
 | Rooms | V,C,E,D | V,C,E,D | V | — |
 | Sessions | V,C,E,D | V,C,E,D | V*,E† | — |

@@ -12,6 +12,7 @@ export const fetchSessions = async ({
   date = "",
   from = "",
   to = "",
+  includeArchived = false,
 }) => {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (search) params.append("search", search);
@@ -23,6 +24,7 @@ export const fetchSessions = async ({
   if (date) params.append("date", date);
   if (from) params.append("from", from);
   if (to) params.append("to", to);
+  if (includeArchived) params.append("includeArchived", "true");
 
   const response = await apiRequest(`/sessions?${params.toString()}`);
   return response.data;
@@ -98,6 +100,27 @@ export const updateSessionNotes = async ({ id, notes }) => {
   const response = await apiRequest(`/sessions/${id}/notes`, {
     method: "PATCH",
     body: JSON.stringify({ notes }),
+  });
+  return response.data.session;
+};
+
+export const fetchSessionArchivePreview = async (id) => {
+  const response = await apiRequest(`/sessions/${id}/archive-preview`);
+  return response.data;
+};
+
+export const archiveSession = async ({ id, reason, confirmFutureSessions }) => {
+  const response = await apiRequest(`/sessions/${id}/archive`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason, confirmFutureSessions }),
+  });
+  return response.data.session;
+};
+
+export const restoreSession = async ({ id, reason }) => {
+  const response = await apiRequest(`/sessions/${id}/restore`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason }),
   });
   return response.data.session;
 };

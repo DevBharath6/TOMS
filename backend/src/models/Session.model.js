@@ -32,6 +32,13 @@ const sessionSchema = new mongoose.Schema(
       ref: "Trainer",
       required: true,
     },
+    /** Additional trainers on the session (primary is trainerId). */
+    secondaryTrainerIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Trainer",
+      },
+    ],
     roomId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Room",
@@ -88,6 +95,25 @@ const sessionSchema = new mongoose.Schema(
       enum: SESSION_STATUSES,
       default: "scheduled",
     },
+    isArchived: {
+      type: Boolean,
+      default: false,
+    },
+    archivedAt: { type: Date },
+    archivedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    cancelledAt: { type: Date },
+    cancelledBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    cancellationReason: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Cancellation reason cannot exceed 500 characters"],
+    },
     attendanceStatus: {
       type: String,
       enum: ATTENDANCE_STATUSES,
@@ -136,10 +162,12 @@ const sessionSchema = new mongoose.Schema(
 );
 
 sessionSchema.index({ trainerId: 1, sessionDate: 1, status: 1 });
+sessionSchema.index({ secondaryTrainerIds: 1, sessionDate: 1, status: 1 });
 sessionSchema.index({ roomId: 1, sessionDate: 1, status: 1 });
 sessionSchema.index({ programId: 1, sessionDate: 1 });
 sessionSchema.index({ clientId: 1, sessionDate: 1 });
 sessionSchema.index({ sessionDate: 1, status: 1 });
+sessionSchema.index({ isArchived: 1, status: 1 });
 sessionSchema.index({ startAt: 1, endAt: 1 });
 
 const Session = mongoose.model("Session", sessionSchema);

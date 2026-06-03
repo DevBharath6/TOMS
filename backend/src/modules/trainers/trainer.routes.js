@@ -8,6 +8,7 @@ import {
 } from "./trainer.validation.js";
 import { authenticate } from "../../middlewares/auth.middleware.js";
 import { authorize } from "../../middlewares/role.middleware.js";
+import { uploadAvatar } from "../../middlewares/upload.middleware.js";
 
 const router = Router();
 
@@ -50,6 +51,42 @@ router.put(
   validateTrainerId,
   validateUpdateTrainer,
   trainerController.updateTrainer
+);
+
+router.get(
+  "/:id/deactivation-preview",
+  authorize(...trainerManagers),
+  validateTrainerId,
+  trainerController.getTrainerDeactivationPreview
+);
+
+router.patch(
+  "/:id/deactivate",
+  authorize(...trainerManagers),
+  validateTrainerId,
+  trainerController.deactivateTrainer
+);
+
+router.patch(
+  "/:id/reactivate",
+  authorize(...trainerManagers),
+  validateTrainerId,
+  trainerController.reactivateTrainer
+);
+
+router.post(
+  "/:id/photo",
+  authorize(...trainerManagers),
+  validateTrainerId,
+  uploadAvatar,
+  trainerController.uploadTrainerPhoto
+);
+
+router.delete(
+  "/:id/photo",
+  authorize(...trainerManagers),
+  validateTrainerId,
+  trainerController.removeTrainerPhoto
 );
 
 export default router;

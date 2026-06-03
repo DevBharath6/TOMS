@@ -7,7 +7,9 @@ import HealthBadge from "@/modules/programs/components/HealthBadge";
 import {
   programStatusLabels,
   formatCommitment,
+  normalizeProgramStatusLabel,
 } from "@/modules/programs/constants/programLabels";
+import ProgramLifecycleMenu from "@/modules/programs/components/ProgramLifecycleMenu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,13 +26,16 @@ import {
 } from "@/components/ui/table";
 
 const statusVariant = {
-  planned: "secondary",
-  in_progress: "success",
+  draft: "secondary",
+  active: "success",
   on_hold: "warning",
-  delayed: "destructive",
   completed: "outline",
+  archived: "destructive",
+  planned: "success",
+  in_progress: "success",
+  delayed: "success",
   cancelled: "destructive",
-  upcoming: "secondary",
+  upcoming: "success",
   running: "success",
   paused: "warning",
 };
@@ -43,7 +48,7 @@ function getTrainerName(program) {
   return "Assigned";
 }
 
-export default function ProgramsTable({ programs, readOnly = false }) {
+export default function ProgramsTable({ programs, readOnly = false, onLifecycleChange }) {
   if (!programs?.length) {
     return (
       <div className="rounded-lg border border-dashed bg-card p-12 text-center">
@@ -105,8 +110,16 @@ export default function ProgramsTable({ programs, readOnly = false }) {
                   <HealthBadge health={program.programHealth} />
                 </TableCell>
                 <TableCell>
-                  <Badge variant={statusVariant[program.status] || "secondary"}>
-                    {programStatusLabels[program.status] || program.status}
+                  <Badge
+                    variant={
+                      statusVariant[normalizeProgramStatusLabel(program.status)] ||
+                      statusVariant[program.status] ||
+                      "secondary"
+                    }
+                  >
+                    {programStatusLabels[program.status] ||
+                      programStatusLabels[normalizeProgramStatusLabel(program.status)] ||
+                      program.status}
                   </Badge>
                 </TableCell>
                 {!readOnly && (
@@ -130,6 +143,11 @@ export default function ProgramsTable({ programs, readOnly = false }) {
                             Edit
                           </Link>
                         </DropdownMenuItem>
+                        <ProgramLifecycleMenu
+                          programId={program._id}
+                          status={program.status}
+                          onDone={onLifecycleChange}
+                        />
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

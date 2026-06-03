@@ -2,6 +2,14 @@ import mongoose from "mongoose";
 import Trainer from "../../models/Trainer.model.js";
 import User from "../../models/User.model.js";
 import Program from "../../models/Program.model.js";
+import Runbook from "../../models/Runbook.model.js";
+import { MEDIA_FOLDERS } from "../../constants/mediaFolders.js";
+import { logActivity } from "../../services/activityLog.service.js";
+import {
+  clearCloudinaryImage,
+  replaceCloudinaryImage,
+} from "../../services/mediaUpload.service.js";
+import { countFutureScheduledSessionsForTrainer } from "../../utils/sessionQueries.js";
 import { ApiError } from "../../utils/ApiError.js";
 
 const DEFAULT_TRAINER_PASSWORD = "ChangeMe@123";
@@ -278,4 +286,167 @@ export const assertTrainerAccess = async (trainerId, user) => {
   }
 
   throw new ApiError(403, "You do not have permission to view this trainer");
+};
+
+const ACTIVE_PROGRAM_FILTER = {
+  $or: [
+    { status: "active" },
+    { status: { $in: ["planned", "in_progress", "upcoming", "running", "delayed"] } },
+  ],
+};
+
+export const getTrainerDeactivationPreview = async (trainerId) => {
+  const trainer = await Trainer.findById(trainerId).populate("userId");
+
+  if (!trainer) {
+    throw new ApiError(404, "Trainer not found");
+  }
+
+  const [futureSessions, activePrograms, pendingRunbooks] = await Promise.all([
+    countFutureScheduledSessionsForTrainer(trainerId),
+    Program.countDocuments({
+      $and: [
+        { $or: [{ primaryTrainerId: trainerId }, { trainerIds: trainerId }] },
+        ACTIVE_PROGRAM_FILTER,
+      ],
+    }),
+    Runbook.countDocuments({
+      assignedTrainerId: trainerId,
+      status: { $in: ["draft", "in_review"] },
+    }),
+  ]);
+
+  const blockers = [];
+  if (futureSessions > 0) {
+    blockers.push(`${futureSessions} future scheduled session(s)`);
+  }
+  if (activePrograms > 0) {
+    blockers.push(`${activePrograms} active program(s)`);
+  }
+  if (pendingRunbooks > 0) {
+    blockers.push(`${pendingRunbooks} pending runbook(s)`);
+  }
+
+  return {
+    futureSessions,
+    activePrograms,
+    pendingRunbooks,
+    blockers,
+    canDeactivate: blockers.length === 0,
+    linkedUserActive: trainer.userId?.isActive ?? false,
+  };
+};
+
+export const deactivateTrainer = async (trainerId, actorId, { reason } = {}) => {
+  const preview = await getTrainerDeactivationPreview(trainerId);
+
+  if (!preview.canDeactivate) {
+    throw new ApiError(409, "Trainer cannot be deactivated", preview);
+  }
+
+  const trainer = await Trainer.findById(trainerId).populate("userId");
+  if (!trainer?.userId) {
+    throw new ApiError(400, "Trainer has no linked user account to deactivate");
+  }
+
+  const user = trainer.userId;
+  if (!user.isActive) {
+    throw new ApiError(400, "Trainer account is already inactive");
+  }
+
+  user.isActive = false;
+  await user.save();
+
+  trainer.availabilityStatus = "inactive";
+  await trainer.save();
+
+  await logActivity({
+    action: "deactivate",
+    entityType: "trainer",
+    entityId: trainer._id,
+    actorId,
+    metadata: {
+      userId: user._id,
+      email: user.email,
+      reason: reason?.trim() || null,
+      preview,
+    },
+  });
+
+  const populated = await populateTrainerQuery(Trainer.findById(trainer._id));
+  return formatTrainer(populated);
+};
+
+export const reactivateTrainer = async (trainerId, actorId, { reason } = {}) => {
+  const trainer = await Trainer.findById(trainerId).populate("userId");
+
+  if (!trainer) {
+    throw new ApiError(404, "Trainer not found");
+  }
+
+  if (!trainer.userId) {
+    throw new ApiError(400, "Trainer has no linked user account to reactivate");
+  }
+
+  const user = trainer.userId;
+  if (user.isActive) {
+    throw new ApiError(400, "Trainer account is already active");
+  }
+
+  user.isActive = true;
+  await user.save();
+
+  if (trainer.availabilityStatus === "inactive") {
+    trainer.availabilityStatus = "available";
+  }
+  await trainer.save();
+
+  await logActivity({
+    action: "reactivate",
+    entityType: "trainer",
+    entityId: trainer._id,
+    actorId,
+    metadata: {
+      userId: user._id,
+      email: user.email,
+      reason: reason?.trim() || null,
+    },
+  });
+
+  const populated = await populateTrainerQuery(Trainer.findById(trainer._id));
+  return formatTrainer(populated);
+};
+
+export const uploadTrainerPhoto = async (id, file) => {
+  const trainer = await Trainer.findById(id);
+  if (!trainer) {
+    throw new ApiError(404, "Trainer not found");
+  }
+
+  const { url, publicId } = await replaceCloudinaryImage(file, {
+    folder: MEDIA_FOLDERS.TRAINER_PHOTO,
+    previousPublicId: trainer.profileImagePublicId,
+  });
+
+  trainer.profileImage = url;
+  trainer.profileImagePublicId = publicId;
+  await trainer.save();
+
+  const populated = await populateTrainerQuery(Trainer.findById(trainer._id));
+  return formatTrainer(populated);
+};
+
+export const removeTrainerPhoto = async (id) => {
+  const trainer = await Trainer.findById(id);
+  if (!trainer) {
+    throw new ApiError(404, "Trainer not found");
+  }
+
+  await clearCloudinaryImage(trainer.profileImagePublicId);
+  trainer.profileImage = "";
+  trainer.profileImagePublicId = "";
+  await trainer.save();
+
+  const populated = await populateTrainerQuery(Trainer.findById(trainer._id));
+  return formatTrainer(populated);
 };

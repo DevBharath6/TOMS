@@ -5,6 +5,7 @@ import {
   sessionFrequencies,
   programStatuses,
   defaultWorkingDays,
+  defaultCommunityLinks,
 } from "@/modules/programs/constants/programLabels";
 
 const workingDaysSchema = z.object({
@@ -46,6 +47,22 @@ const planningRefine = (data, ctx) => {
   }
 };
 
+const optionalUrlField = z
+  .string()
+  .trim()
+  .max(500)
+  .optional()
+  .or(z.literal(""))
+  .refine((val) => !val || /^https?:\/\/.+/i.test(val), {
+    message: "Must be a valid http or https URL",
+  });
+
+const communityLinksSchema = z.object({
+  whatsapp: optionalUrlField,
+  telegram: optionalUrlField,
+  discord: optionalUrlField,
+});
+
 const dateOrderRefine = (data, ctx) => {
   if (data.startDate && data.endDate && new Date(data.endDate) < new Date(data.startDate)) {
     ctx.addIssue({
@@ -72,7 +89,9 @@ const baseProgramFields = {
   }),
   workingDays: workingDaysSchema,
   primaryTrainerId: z.string().optional().or(z.literal("")),
+  secondaryTrainerIds: z.array(z.string()).optional().default([]),
   remarks: z.string().trim().max(1000).optional().or(z.literal("")),
+  communityLinks: communityLinksSchema,
 };
 
 const withPlanningRefines = (schema) =>
@@ -114,6 +133,8 @@ export const programDefaultValues = {
   sessionFrequency: "daily",
   workingDays: { ...defaultWorkingDays },
   primaryTrainerId: "",
-  status: "planned",
+  secondaryTrainerIds: [],
+  status: "draft",
   remarks: "",
+  communityLinks: { ...defaultCommunityLinks },
 };

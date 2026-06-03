@@ -18,6 +18,7 @@ import { calendarRoutes } from "@/modules/calendar/routes/calendarRoutes";
 import { runbookRoutes } from "@/modules/runbooks/routes/runbookRoutes";
 import { leaveRoutes } from "@/modules/leaves/routes/leaveRoutes";
 import { usersRoutes } from "@/modules/users/routes/usersRoutes";
+import StudentPortalPage from "@/modules/student-portal/pages/StudentPortalPage";
 
 function RootRedirect() {
   const { user, isAuthenticated, isInitializing } = useAuth();
@@ -43,6 +44,8 @@ export default function AppRoutes() {
       <Route path="/" element={<RootRedirect />} />
 
       <Route element={<AuthLayout />}>{authRoutes}</Route>
+
+      <Route path={ROUTES.STUDENT_PORTAL} element={<StudentPortalPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>

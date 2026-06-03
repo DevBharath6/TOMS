@@ -2,10 +2,19 @@ import Session from "../../models/Session.model.js";
 import Program from "../../models/Program.model.js";
 import Trainer from "../../models/Trainer.model.js";
 import { ApiError } from "../../utils/ApiError.js";
-import { assertNoConflicts } from "../../utils/conflictDetector.js";
+import { assertNoConflictsForTrainers } from "../../utils/conflictDetector.js";
+import {
+  normalizeSecondaryTrainerIds,
+  sessionIncludesTrainer,
+} from "../../utils/trainerIds.js";
 import { checkSessionAvailability } from "../../utils/availabilityChecker.js";
 import { emitSessionEvent, SESSION_EVENTS } from "../../utils/sessionEvents.js";
 import { istDateOnlyUtc } from "../../utils/sessionTime.js";
+import { logActivity } from "../../services/activityLog.service.js";
+import {
+  countFutureScheduledSessionsForProgram,
+  isSessionScheduledInFuture,
+} from "../../utils/sessionQueries.js";
 
 const generateSessionCode = async () => {
   const count = await Session.countDocuments();
@@ -25,6 +34,10 @@ const populateSessionQuery = (query) =>
       path: "trainerId",
       populate: { path: "userId", select: "firstName lastName email" },
     })
+    .populate({
+      path: "secondaryTrainerIds",
+      populate: { path: "userId", select: "firstName lastName email" },
+    })
     .populate("roomId", "roomName roomCode roomType location")
     .populate("createdBy", "firstName lastName email")
     .populate("updatedBy", "firstName lastName email")
@@ -40,11 +53,18 @@ const buildListFilter = ({
   from,
   to,
   search,
+  includeArchived = false,
 }) => {
   const filter = {};
 
+  if (!includeArchived) {
+    filter.isArchived = { $ne: true };
+  }
+
   if (programId) filter.programId = programId;
-  if (trainerId) filter.trainerId = trainerId;
+  if (trainerId) {
+    filter.$or = [{ trainerId }, { secondaryTrainerIds: trainerId }];
+  }
   if (roomId) filter.roomId = roomId;
   if (clientId) filter.clientId = clientId;
   if (status) filter.status = status;
@@ -127,6 +147,10 @@ export const createSession = async (data, userId) => {
 
   const roomId = data.roomId || null;
   const deliveryMode = data.deliveryMode || program.mode;
+  const secondaryTrainerIds = normalizeSecondaryTrainerIds(
+    data.secondaryTrainerIds,
+    data.trainerId
+  );
 
   const availability = await checkSessionAvailability({
     programId: data.programId,
@@ -141,11 +165,12 @@ export const createSession = async (data, userId) => {
   }
 
   try {
-    await assertNoConflicts({
+    await assertNoConflictsForTrainers({
       sessionDate: schedule.sessionDateUtc,
       startTime: data.startTime,
       endTime: data.endTime,
       trainerId: data.trainerId,
+      secondaryTrainerIds,
       roomId,
     });
   } catch (error) {
@@ -162,6 +187,7 @@ export const createSession = async (data, userId) => {
     programId: data.programId,
     clientId: program.clientId,
     trainerId: data.trainerId,
+    secondaryTrainerIds,
     roomId: roomId || undefined,
     sessionDate: schedule.sessionDateUtc,
     startTime: data.startTime.trim(),
@@ -213,6 +239,10 @@ export const updateSession = async (id, data, userId) => {
   const schedule = data._schedule;
   const programId = data.programId ?? session.programId;
   const trainerId = data.trainerId ?? session.trainerId;
+  const secondaryTrainerIds =
+    data.secondaryTrainerIds !== undefined
+      ? normalizeSecondaryTrainerIds(data.secondaryTrainerIds, trainerId)
+      : session.secondaryTrainerIds;
   const roomId =
     data.roomId !== undefined ? data.roomId || null : session.roomId;
   const deliveryMode = data.deliveryMode ?? session.deliveryMode;
@@ -235,11 +265,12 @@ export const updateSession = async (id, data, userId) => {
     }
 
     try {
-      await assertNoConflicts({
+      await assertNoConflictsForTrainers({
         sessionDate,
         startTime,
         endTime,
         trainerId,
+        secondaryTrainerIds,
         roomId,
         excludeSessionId: id,
       });
@@ -259,6 +290,12 @@ export const updateSession = async (id, data, userId) => {
   }
 
   if (data.trainerId) session.trainerId = data.trainerId;
+  if (data.secondaryTrainerIds !== undefined) {
+    session.secondaryTrainerIds = normalizeSecondaryTrainerIds(
+      data.secondaryTrainerIds,
+      session.trainerId
+    );
+  }
   if (data.roomId !== undefined) session.roomId = data.roomId || undefined;
   if (data.deliveryMode) session.deliveryMode = data.deliveryMode;
   if (data.topicCovered !== undefined) session.topicCovered = data.topicCovered.trim();
@@ -284,6 +321,10 @@ export const checkAvailability = async (body, excludeSessionId) => {
   const schedule = body._schedule;
   const programId = body.programId;
   const trainerId = body.trainerId;
+  const secondaryTrainerIds = normalizeSecondaryTrainerIds(
+    body.secondaryTrainerIds,
+    trainerId
+  );
   const roomId = body.roomId || null;
   const deliveryMode = body.deliveryMode;
 
@@ -301,11 +342,12 @@ export const checkAvailability = async (body, excludeSessionId) => {
 
   if (availability.allowed && schedule) {
     try {
-      await assertNoConflicts({
+      await assertNoConflictsForTrainers({
         sessionDate: schedule.sessionDateUtc,
         startTime: body.startTime,
         endTime: body.endTime,
         trainerId,
+        secondaryTrainerIds,
         roomId,
         excludeSessionId,
       });
@@ -408,13 +450,23 @@ export const cancelSession = async (id, userId, { reason } = {}) => {
 
   session.status = "cancelled";
   session.updatedBy = userId;
-  if (reason) {
-    session.notes = session.notes
-      ? `${session.notes}\n\nCancellation: ${reason.trim()}`
-      : `Cancellation: ${reason.trim()}`;
-  }
+  session.cancelledAt = new Date();
+  session.cancelledBy = userId;
+  session.cancellationReason = reason?.trim() || "";
 
   await session.save();
+
+  await logActivity({
+    action: "cancel",
+    entityType: "session",
+    entityId: session._id,
+    actorId: userId,
+    metadata: {
+      sessionCode: session.sessionCode,
+      wasCompleted,
+      reason: session.cancellationReason || null,
+    },
+  });
 
   const { syncProgramProgressFromSessions, handleProgramAfterSessionCancellation } =
     await import("../../utils/sessionProgressUpdater.js");
@@ -459,6 +511,10 @@ export const rescheduleSession = async (id, data, userId) => {
   const program = await Program.findById(session.programId);
   const roomId = data.roomId !== undefined ? data.roomId || null : session.roomId;
   const trainerId = data.trainerId ?? session.trainerId;
+  const secondaryTrainerIds =
+    data.secondaryTrainerIds !== undefined
+      ? normalizeSecondaryTrainerIds(data.secondaryTrainerIds, trainerId)
+      : session.secondaryTrainerIds;
   const deliveryMode = data.deliveryMode ?? session.deliveryMode;
 
   const availability = await checkSessionAvailability({
@@ -474,11 +530,12 @@ export const rescheduleSession = async (id, data, userId) => {
   }
 
   try {
-    await assertNoConflicts({
+    await assertNoConflictsForTrainers({
       sessionDate: schedule.sessionDateUtc,
       startTime: data.startTime,
       endTime: data.endTime,
       trainerId,
+      secondaryTrainerIds,
       roomId,
       excludeSessionId: id,
     });
@@ -501,6 +558,7 @@ export const rescheduleSession = async (id, data, userId) => {
     programId: session.programId,
     clientId: session.clientId,
     trainerId,
+    secondaryTrainerIds,
     roomId: roomId || undefined,
     sessionDate: schedule.sessionDateUtc,
     startTime: data.startTime.trim(),
@@ -538,6 +596,20 @@ export const rescheduleSession = async (id, data, userId) => {
 
   await session.save();
 
+  await logActivity({
+    action: "reschedule",
+    entityType: "session",
+    entityId: session._id,
+    actorId: userId,
+    metadata: {
+      fromSessionId: session._id,
+      fromSessionCode: session.sessionCode,
+      toSessionId: newSession._id,
+      toSessionCode: newSession.sessionCode,
+      rescheduleReason: session.rescheduleReason,
+    },
+  });
+
   emitSessionEvent(SESSION_EVENTS.RESCHEDULED, {
     sessionId: newSession._id,
     programId: session.programId,
@@ -555,4 +627,101 @@ export const rescheduleSession = async (id, data, userId) => {
     previousSession: await getSessionById(session._id),
     session: await getSessionById(newSession._id),
   };
+};
+
+export const getSessionArchivePreview = async (id) => {
+  const session = await Session.findById(id);
+  if (!session) throw new ApiError(404, "Session not found");
+
+  const futureScheduledSessionsOnProgram = await countFutureScheduledSessionsForProgram(
+    session.programId,
+    { excludeSessionId: id }
+  );
+  const isFutureScheduled = isSessionScheduledInFuture(session);
+
+  return {
+    isFutureScheduled,
+    futureScheduledSessionsOnProgram,
+    requiresConfirmation:
+      isFutureScheduled || futureScheduledSessionsOnProgram > 0,
+  };
+};
+
+export const archiveSession = async (id, userId, { reason, confirmFutureSessions } = {}) => {
+  const session = await Session.findById(id);
+  if (!session) throw new ApiError(404, "Session not found");
+
+  if (session.isArchived) {
+    throw new ApiError(400, "Session is already archived");
+  }
+
+  const futureScheduledSessionsOnProgram = await countFutureScheduledSessionsForProgram(
+    session.programId,
+    { excludeSessionId: id }
+  );
+  const isFutureScheduled = isSessionScheduledInFuture(session);
+
+  if (
+    (isFutureScheduled || futureScheduledSessionsOnProgram > 0) &&
+    !confirmFutureSessions
+  ) {
+    throw new ApiError(
+      409,
+      "Confirmation required: future scheduled sessions exist for this program",
+      {
+        requiresConfirmation: true,
+        isFutureScheduled,
+        futureScheduledSessionsOnProgram,
+      }
+    );
+  }
+
+  session.isArchived = true;
+  session.archivedAt = new Date();
+  session.archivedBy = userId;
+  session.updatedBy = userId;
+  await session.save();
+
+  await logActivity({
+    action: "archive",
+    entityType: "session",
+    entityId: session._id,
+    actorId: userId,
+    metadata: {
+      sessionCode: session.sessionCode,
+      reason: reason?.trim() || null,
+      isFutureScheduled,
+      futureScheduledSessionsOnProgram,
+    },
+  });
+
+  return getSessionById(session._id);
+};
+
+export const restoreSession = async (id, userId, { reason } = {}) => {
+  const session = await Session.findById(id);
+  if (!session) throw new ApiError(404, "Session not found");
+
+  if (!session.isArchived) {
+    throw new ApiError(400, "Session is not archived");
+  }
+
+  session.isArchived = false;
+  session.archivedAt = undefined;
+  session.archivedBy = undefined;
+  session.updatedBy = userId;
+  await session.save();
+
+  await logActivity({
+    action: "restore",
+    entityType: "session",
+    entityId: session._id,
+    actorId: userId,
+    metadata: {
+      sessionCode: session.sessionCode,
+      reason: reason?.trim() || null,
+    },
+  });
+
+  return getSessionById(session._id);
 };

@@ -22,12 +22,15 @@ import {
   sessionFrequencyLabels,
   workingDayKeys,
   defaultWorkingDays,
+  defaultCommunityLinks,
   getCommitmentFieldLabel,
   getCommitmentFieldHint,
   getDailyAllocationLabel,
 } from "@/modules/programs/constants/programLabels";
 import { useProgramFormOptions } from "@/modules/programs/hooks/usePrograms";
 import ProgramCalculator from "@/modules/programs/components/ProgramCalculator";
+import ProgramCommunityLinksFields from "@/modules/programs/components/ProgramCommunityLinksFields";
+import SecondaryTrainerSelect from "@/components/forms/SecondaryTrainerSelect";
 import ProgressCard from "@/modules/programs/components/ProgressCard";
 import HealthBadge from "@/modules/programs/components/HealthBadge";
 import { Button } from "@/components/ui/button";
@@ -160,8 +163,15 @@ export default function ProgramForm({
         sessionFrequency: program.sessionFrequency || "daily",
         workingDays: { ...defaultWorkingDays, ...program.workingDays },
         primaryTrainerId: program.primaryTrainerId?._id || program.primaryTrainerId || "",
+        secondaryTrainerIds: (program.secondaryTrainerIds || []).map(
+          (t) => t._id || t
+        ),
         status: program.status || "planned",
         remarks: program.remarks || "",
+        communityLinks: {
+          ...defaultCommunityLinks,
+          ...program.communityLinks,
+        },
       });
     } else if (!isEdit) {
       form.reset(programDefaultValues);
@@ -191,7 +201,13 @@ export default function ProgramForm({
       sessionFrequency: values.sessionFrequency,
       workingDays: values.workingDays,
       remarks: values.remarks || "",
+      communityLinks: {
+        whatsapp: values.communityLinks?.whatsapp?.trim() || "",
+        telegram: values.communityLinks?.telegram?.trim() || "",
+        discord: values.communityLinks?.discord?.trim() || "",
+      },
       ...(values.primaryTrainerId ? { primaryTrainerId: values.primaryTrainerId } : {}),
+      secondaryTrainerIds: values.secondaryTrainerIds || [],
       ...(isEdit ? { status: values.status } : {}),
     };
 
@@ -327,7 +343,7 @@ export default function ProgramForm({
               control={form.control}
               name="primaryTrainerId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="md:col-span-2">
                   <FormLabel>Primary trainer</FormLabel>
                   <Select
                     onValueChange={(v) => field.onChange(v === "none" ? "" : v)}
@@ -348,6 +364,25 @@ export default function ProgramForm({
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="secondaryTrainerIds"
+              render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Secondary trainers</FormLabel>
+                  <FormDescription>Optional co-trainers on this program</FormDescription>
+                  <SecondaryTrainerSelect
+                    trainers={trainers}
+                    primaryTrainerId={form.watch("primaryTrainerId")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={isLoading || optionsLoading}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -592,6 +627,8 @@ export default function ProgramForm({
         </Card>
 
         <ProgramCalculator planningInput={planningInput} onPlanCalculated={handlePlanCalculated} />
+
+        <ProgramCommunityLinksFields control={form.control} isLoading={isLoading} />
 
         <FormField
           control={form.control}

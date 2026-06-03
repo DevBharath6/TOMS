@@ -37,6 +37,8 @@ const env = {
   corsOrigins,
   jwtSecret: getRequired("JWT_SECRET"),
   jwtExpiresIn: getOptional("JWT_EXPIRES_IN", "7d"),
+  /** Full URL: cloudinary://api_key:api_secret@cloud_name */
+  cloudinaryUrl: getOptional("CLOUDINARY_URL"),
 };
 
 export default env;

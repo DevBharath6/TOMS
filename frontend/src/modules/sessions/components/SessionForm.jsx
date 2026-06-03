@@ -41,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import SecondaryTrainerSelect from "@/components/forms/SecondaryTrainerSelect";
 
 const formatDateInput = (date) => {
   if (!date) return "";
@@ -109,6 +110,7 @@ export default function SessionForm({
     () => ({
       programId,
       trainerId,
+      secondaryTrainerIds: form.getValues("secondaryTrainerIds") || [],
       roomId: roomId || undefined,
       deliveryMode,
       sessionDate,
@@ -143,6 +145,7 @@ export default function SessionForm({
       form.reset({
         programId: session.programId?._id || session.programId || "",
         trainerId: session.trainerId?._id || session.trainerId || "",
+        secondaryTrainerIds: (session.secondaryTrainerIds || []).map((t) => t._id || t),
         roomId: session.roomId?._id || session.roomId || "",
         sessionDate: formatDateInput(session.sessionDate),
         startTime: normalizeTime(session.startTime),
@@ -165,6 +168,7 @@ export default function SessionForm({
     const payload = {
       programId: values.programId,
       trainerId: values.trainerId,
+      secondaryTrainerIds: values.secondaryTrainerIds || [],
       deliveryMode: values.deliveryMode,
       sessionDate: values.sessionDate,
       startTime: normalizeTime(values.startTime),
@@ -232,7 +236,7 @@ export default function SessionForm({
             name="trainerId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Trainer</FormLabel>
+                <FormLabel>Primary trainer</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value} disabled={isLoading}>
                   <FormControl>
                     <SelectTrigger>
@@ -247,6 +251,25 @@ export default function SessionForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="secondaryTrainerIds"
+            render={({ field }) => (
+              <FormItem className="md:col-span-2">
+                <FormLabel>Secondary trainers</FormLabel>
+                <FormDescription>Optional additional trainers on this session</FormDescription>
+                <SecondaryTrainerSelect
+                  trainers={trainers}
+                  primaryTrainerId={trainerId}
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={isLoading}
+                />
                 <FormMessage />
               </FormItem>
             )}

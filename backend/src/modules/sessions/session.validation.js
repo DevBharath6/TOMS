@@ -41,6 +41,8 @@ export const validateListSessions = (req, _res, next) => {
       throw new ApiError(400, "Invalid status filter");
     }
 
+    req.query.includeArchived = req.query.includeArchived === "true";
+
     if (req.query.search) {
       req.query.search = String(req.query.search).trim();
     }
@@ -63,6 +65,26 @@ const validateScheduleFields = (body, { isUpdate = false } = {}) => {
   if (!isUpdate || body.trainerId !== undefined) {
     if (!body.trainerId || !mongoose.Types.ObjectId.isValid(body.trainerId)) {
       errors.push("Valid trainer is required");
+    }
+  }
+
+  if (body.secondaryTrainerIds !== undefined) {
+    if (!Array.isArray(body.secondaryTrainerIds)) {
+      errors.push("secondaryTrainerIds must be an array");
+    } else {
+      for (const id of body.secondaryTrainerIds) {
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+          errors.push("Invalid secondary trainer id");
+          break;
+        }
+      }
+      const primary = body.trainerId;
+      if (
+        primary &&
+        body.secondaryTrainerIds.some((id) => id?.toString() === primary?.toString())
+      ) {
+        errors.push("Primary trainer cannot also be a secondary trainer");
+      }
     }
   }
 
@@ -186,6 +208,16 @@ export const validateCompleteSession = (req, _res, next) => {
 export const validateCancelSession = (req, _res, next) => {
   if (req.body.reason !== undefined) {
     req.body.reason = String(req.body.reason).trim();
+  }
+  next();
+};
+
+export const validateSessionLifecycleBody = (req, _res, next) => {
+  if (req.body.reason !== undefined) {
+    req.body.reason = String(req.body.reason).trim();
+  }
+  if (req.body.confirmFutureSessions !== undefined) {
+    req.body.confirmFutureSessions = Boolean(req.body.confirmFutureSessions);
   }
   next();
 };

@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { ArrowLeft, Loader2, Pencil } from "lucide-react";
+import ConfirmActionDialog from "@/components/common/ConfirmActionDialog";
 import { ROUTES } from "@/constants/routes";
 import { ROLE_LABELS } from "@/constants/roles";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +21,18 @@ import {
   availabilityStatusLabels,
   trainerTypeLabels,
 } from "@/modules/trainers/validations/trainerSchema";
-import { useTrainer, useTrainerPrograms } from "@/modules/trainers/hooks/useTrainers";
+import ImageUpload from "@/components/common/ImageUpload";
+import {
+  useDeactivateTrainer,
+  useReactivateTrainer,
+  useRemoveTrainerPhoto,
+  useTrainer,
+  useTrainerPrograms,
+  useUploadTrainerPhoto,
+} from "@/modules/trainers/hooks/useTrainers";
+import { fetchTrainerDeactivationPreview } from "@/modules/trainers/services/trainerService";
+import { useAuth } from "@/context/AuthContext";
+import { ROLES } from "@/constants/roles";
 
 function PlaceholderTab({ title, description }) {
   return (
@@ -64,8 +78,19 @@ export default function TrainerProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
 
-  const { data: trainer, isLoading, isError, error } = useTrainer(id);
+  const { user } = useAuth();
+  const isOps = user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.OPERATIONS;
+
+  const { data: trainer, isLoading, isError, error, refetch } = useTrainer(id);
   const { data: programs = [], isLoading: programsLoading } = useTrainerPrograms(id);
+  const deactivateMutation = useDeactivateTrainer();
+  const reactivateMutation = useReactivateTrainer();
+  const uploadPhotoMutation = useUploadTrainerPhoto(id);
+  const removePhotoMutation = useRemoveTrainerPhoto(id);
+
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [reactivateOpen, setReactivateOpen] = useState(false);
+  const [deactivateWarning, setDeactivateWarning] = useState("");
 
   if (isLoading) {
     return (
@@ -138,6 +163,29 @@ export default function TrainerProfilePage() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
+          {isOps && (
+            <Card className="border-border/60">
+              <CardHeader>
+                <CardTitle className="text-base">Profile photo</CardTitle>
+                <CardDescription>
+                  Trainer photo for directories and scheduling (separate from login avatar)
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ImageUpload
+                  imageUrl={trainer.profileImage}
+                  alt={trainer.fullName}
+                  uploadLabel="Upload photo"
+                  previewClassName="h-24 w-24 rounded-full border object-cover"
+                  onUpload={(file) => uploadPhotoMutation.mutateAsync(file)}
+                  onRemove={() => removePhotoMutation.mutateAsync()}
+                  isUploading={uploadPhotoMutation.isPending}
+                  isRemoving={removePhotoMutation.isPending}
+                />
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="border-border/60">
             <CardHeader>
               <CardTitle className="text-base">Linked user account</CardTitle>
@@ -169,12 +217,95 @@ export default function TrainerProfilePage() {
                       Password change required on next login.
                     </p>
                   )}
+                  {isOps && trainer.linkedUser && (
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      {trainer.linkedUser.isActive ? (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={async () => {
+                            try {
+                              const preview = await fetchTrainerDeactivationPreview(id);
+                              if (!preview.canDeactivate) {
+                                setDeactivateWarning(
+                                  `Cannot deactivate: ${preview.blockers?.join("; ")}`
+                                );
+                              } else {
+                                setDeactivateWarning("");
+                              }
+                              setDeactivateOpen(true);
+                            } catch (err) {
+                              toast.error(err.message);
+                            }
+                          }}
+                        >
+                          Deactivate account
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => setReactivateOpen(true)}>
+                          Reactivate account
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </dl>
               ) : (
                 <p className="text-sm text-muted-foreground">No linked user account.</p>
               )}
             </CardContent>
           </Card>
+
+          <ConfirmActionDialog
+            open={deactivateOpen}
+            onOpenChange={setDeactivateOpen}
+            title="Deactivate trainer account"
+            description="The trainer will not be able to log in. Scheduling should be cleared first."
+            confirmLabel="Deactivate"
+            variant="destructive"
+            warning={deactivateWarning}
+            showReason
+            isLoading={deactivateMutation.isPending}
+            onConfirm={(reason) => {
+              if (deactivateWarning.includes("Cannot deactivate")) {
+                toast.error(deactivateWarning);
+                return;
+              }
+              deactivateMutation.mutate(
+                { id, reason },
+                {
+                  onSuccess: () => {
+                    toast.success("Trainer deactivated");
+                    setDeactivateOpen(false);
+                    refetch();
+                  },
+                  onError: (err) => toast.error(err.message),
+                }
+              );
+            }}
+          />
+
+          <ConfirmActionDialog
+            open={reactivateOpen}
+            onOpenChange={setReactivateOpen}
+            title="Reactivate trainer account"
+            description="The trainer will be able to log in again."
+            confirmLabel="Reactivate"
+            showReason
+            isLoading={reactivateMutation.isPending}
+            onConfirm={(reason) =>
+              reactivateMutation.mutate(
+                { id, reason },
+                {
+                  onSuccess: () => {
+                    toast.success("Trainer reactivated");
+                    setReactivateOpen(false);
+                    refetch();
+                  },
+                  onError: (err) => toast.error(err.message),
+                }
+              )
+            }
+          />
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="border-border/60">

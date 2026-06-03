@@ -31,6 +31,7 @@ const trainerSchema = new mongoose.Schema(
       default: "available",
     },
     profileImage: { type: String },
+    profileImagePublicId: { type: String, trim: true, default: "" },
     notes: { type: String, trim: true },
   },
   { timestamps: true }

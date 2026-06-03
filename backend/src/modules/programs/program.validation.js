@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { ApiError } from "../../utils/ApiError.js";
+import { validateCommunityLinks } from "../../utils/communityLinks.js";
 import {
   PROGRAM_MODES,
   PROGRAM_STATUSES,
@@ -72,6 +73,8 @@ export const validateListPrograms = (req, _res, next) => {
     if (req.query.clientId && !mongoose.Types.ObjectId.isValid(req.query.clientId)) {
       throw new ApiError(400, "Invalid client id filter");
     }
+
+    req.query.includeArchived = req.query.includeArchived === "true";
 
     if (req.query.trainerId && !mongoose.Types.ObjectId.isValid(req.query.trainerId)) {
       throw new ApiError(400, "Invalid trainer id filter");
@@ -172,17 +175,43 @@ const validateProgramBody = (body, { isUpdate = false } = {}) => {
     }
   }
 
+  if (body.secondaryTrainerIds !== undefined) {
+    if (!Array.isArray(body.secondaryTrainerIds)) {
+      errors.push("secondaryTrainerIds must be an array");
+    } else {
+      for (const id of body.secondaryTrainerIds) {
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+          errors.push("Invalid secondary trainer id");
+          break;
+        }
+      }
+      if (
+        body.primaryTrainerId &&
+        body.secondaryTrainerIds.some(
+          (id) => id?.toString() === body.primaryTrainerId?.toString()
+        )
+      ) {
+        errors.push("Primary trainer cannot also be listed as a secondary trainer");
+      }
+    }
+  }
+
   const writableStatuses = [
+    "draft",
+    "active",
+    "on_hold",
+    "completed",
     "planned",
     "in_progress",
-    "on_hold",
     "delayed",
-    "completed",
-    "cancelled",
   ];
 
   if (body.status !== undefined && !writableStatuses.includes(body.status)) {
     errors.push("Invalid status value");
+  }
+
+  if (body.communityLinks !== undefined) {
+    errors.push(...validateCommunityLinks(body.communityLinks));
   }
 
   if (errors.length) {

@@ -154,6 +154,7 @@ export const updateUser = async (id, data) => {
       throw new ApiError(400, "Cannot change role of super admin account");
     }
     user.role = data.role;
+    user.roles = [data.role];
   }
 
   await user.save();

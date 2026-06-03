@@ -1,4 +1,5 @@
 import Session from "../models/Session.model.js";
+import { allSessionTrainerIds } from "./trainerIds.js";
 import { istDateOnlyUtc, timesOverlap, utcToIstDateKey } from "./sessionTime.js";
 
 /** Statuses that block the same trainer/room slot. */
@@ -28,6 +29,7 @@ export const findOverlappingSessions = async ({
 
   const baseFilter = {
     status: { $in: BLOCKING_STATUSES },
+    isArchived: { $ne: true },
     sessionDate: sessionDateUtc,
     ...(excludeSessionId ? { _id: { $ne: excludeSessionId } } : {}),
   };
@@ -36,7 +38,10 @@ export const findOverlappingSessions = async ({
 
   if (trainerId) {
     queries.push(
-      Session.find({ ...baseFilter, trainerId })
+      Session.find({
+        ...baseFilter,
+        $or: [{ trainerId }, { secondaryTrainerIds: trainerId }],
+      })
         .populate("programId", "programName programCode")
         .populate("trainerId", "employeeId")
         .lean()
@@ -119,4 +124,17 @@ export const assertNoConflicts = async (input) => {
   }
 
   return conflicts;
+};
+
+/** Run conflict checks for primary and each secondary trainer. */
+export const assertNoConflictsForTrainers = async ({
+  trainerId,
+  secondaryTrainerIds = [],
+  ...rest
+}) => {
+  const ids = allSessionTrainerIds({ trainerId, secondaryTrainerIds });
+
+  for (const tid of ids) {
+    await assertNoConflicts({ ...rest, trainerId: tid });
+  }
 };

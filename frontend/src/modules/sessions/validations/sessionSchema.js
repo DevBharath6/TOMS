@@ -13,7 +13,8 @@ const timeField = z.preprocess(
 
 const scheduleFields = {
   programId: z.string().min(1, "Program is required"),
-  trainerId: z.string().min(1, "Trainer is required"),
+  trainerId: z.string().min(1, "Primary trainer is required"),
+  secondaryTrainerIds: z.array(z.string()).optional().default([]),
   roomId: z.string().optional().or(z.literal("")),
   sessionDate: z.string().min(1, "Session date is required"),
   startTime: timeField,
@@ -40,6 +41,7 @@ export const sessionNotesSchema = z.object({
 export const sessionDefaultValues = {
   programId: "",
   trainerId: "",
+  secondaryTrainerIds: [],
   roomId: "",
   sessionDate: "",
   startTime: "10:00",

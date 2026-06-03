@@ -4,6 +4,7 @@ import DashboardPage from "@/modules/dashboard/pages/DashboardPage";
 import ReportsDashboardPage from "@/modules/reports/pages/ReportsDashboardPage";
 import SettingsPage from "@/modules/settings/pages/SettingsPage";
 import ChangePasswordPage from "@/modules/auth/pages/ChangePasswordPage";
+import ProfilePage from "@/modules/profile/pages/ProfilePage";
 import MyProgramsPage from "@/modules/programs/pages/MyProgramsPage";
 import RunbooksListPage from "@/modules/runbooks/pages/RunbooksListPage";
 
@@ -29,6 +30,12 @@ export const protectedRouteConfig = [
     element: <SettingsPage />,
     title: "Settings",
     description: "Administration",
+  },
+  {
+    path: ROUTES.PROFILE,
+    element: <ProfilePage />,
+    title: "My Profile",
+    description: "Your account and personal details",
   },
   {
     path: ROUTES.CHANGE_PASSWORD,

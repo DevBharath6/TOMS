@@ -24,7 +24,9 @@ import {
 function getTrainerName(session) {
   const user = session.trainerId?.userId;
   if (!user) return "—";
-  return `${user.firstName} ${user.lastName}`.trim();
+  const primary = `${user.firstName} ${user.lastName}`.trim();
+  const extra = session.secondaryTrainerIds?.length ?? 0;
+  return extra ? `${primary} +${extra}` : primary;
 }
 
 export default function SessionsTable({ sessions, onEdit, showProgram = true }) {

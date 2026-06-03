@@ -1,4 +1,5 @@
 import * as programService from "./program.service.js";
+import * as programLifecycleService from "./program.lifecycle.service.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { ApiError } from "../../utils/ApiError.js";
 import Trainer from "../../models/Trainer.model.js";
@@ -31,6 +32,7 @@ export const getMyPrograms = asyncHandler(async (req, res) => {
     search: req.query.search,
     status: req.query.status,
     trainerId,
+    includeArchived: req.query.includeArchived,
   });
 
   res.status(200).json({
@@ -48,6 +50,7 @@ export const getPrograms = asyncHandler(async (req, res) => {
     status: req.query.status,
     clientId: req.query.clientId,
     trainerId: req.query.trainerId,
+    includeArchived: req.query.includeArchived,
   });
 
   res.status(200).json({
@@ -154,5 +157,82 @@ export const getProgramReport = asyncHandler(async (req, res) => {
     success: true,
     message: "Program report retrieved successfully",
     data: { report },
+  });
+});
+
+export const getProgramLifecyclePreview = asyncHandler(async (req, res) => {
+  const action = req.query.action || "archive";
+  const preview = await programLifecycleService.getProgramLifecyclePreview(
+    req.params.id,
+    action
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Lifecycle preview",
+    data: preview,
+  });
+});
+
+export const activateProgram = asyncHandler(async (req, res) => {
+  const program = await programLifecycleService.activateProgram(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+  res.status(200).json({ success: true, message: "Program activated", data: { program } });
+});
+
+export const holdProgram = asyncHandler(async (req, res) => {
+  const program = await programLifecycleService.holdProgram(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+  res.status(200).json({ success: true, message: "Program placed on hold", data: { program } });
+});
+
+export const completeProgram = asyncHandler(async (req, res) => {
+  const program = await programLifecycleService.completeProgram(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+  res.status(200).json({ success: true, message: "Program completed", data: { program } });
+});
+
+export const archiveProgram = asyncHandler(async (req, res) => {
+  const program = await programLifecycleService.archiveProgram(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+  res.status(200).json({ success: true, message: "Program archived", data: { program } });
+});
+
+export const restoreProgram = asyncHandler(async (req, res) => {
+  const program = await programLifecycleService.restoreProgram(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+  res.status(200).json({ success: true, message: "Program restored", data: { program } });
+});
+
+export const uploadProgramBanner = asyncHandler(async (req, res) => {
+  const program = await programService.uploadProgramBanner(req.params.id, req.file);
+  res.status(200).json({
+    success: true,
+    message: "Program banner uploaded",
+    data: { program },
+  });
+});
+
+export const removeProgramBanner = asyncHandler(async (req, res) => {
+  const program = await programService.removeProgramBanner(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: "Program banner removed",
+    data: { program },
   });
 });

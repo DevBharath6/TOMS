@@ -9,18 +9,30 @@ const PROGRAM_MODES = ["online", "offline", "hybrid"];
 const DELIVERY_UNITS = ["hours", "days", "months"];
 const SESSION_FREQUENCIES = ["daily", "weekdays", "alternate_days", "custom"];
 const PROGRAM_STATUSES = [
+  "draft",
+  "active",
+  "on_hold",
+  "completed",
+  "archived",
+  // Legacy — accepted on read/write migration paths
   "planned",
   "in_progress",
-  "on_hold",
   "delayed",
-  "completed",
   "cancelled",
-  // Legacy — read-only compatibility until data is migrated
   "upcoming",
   "running",
   "paused",
 ];
 const PROGRAM_HEALTH = ["healthy", "at_risk", "delayed"];
+
+const communityLinksSchema = new mongoose.Schema(
+  {
+    whatsapp: { type: String, trim: true, default: "" },
+    telegram: { type: String, trim: true, default: "" },
+    discord: { type: String, trim: true, default: "" },
+  },
+  { _id: false }
+);
 
 const workingDaysSchema = new mongoose.Schema(
   {
@@ -159,18 +171,43 @@ const programSchema = new mongoose.Schema(
         ref: "Trainer",
       },
     ],
+    /** Co-trainers excluding primaryTrainerId. */
+    secondaryTrainerIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Trainer",
+      },
+    ],
     status: {
       type: String,
       enum: {
         values: PROGRAM_STATUSES,
         message: `Status must be one of: ${PROGRAM_STATUSES.join(", ")}`,
       },
-      default: "planned",
+      default: "draft",
+    },
+    statusBeforeArchive: {
+      type: String,
+      trim: true,
+    },
+    bannerUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    bannerPublicId: {
+      type: String,
+      trim: true,
+      default: "",
     },
     remarks: {
       type: String,
       trim: true,
       maxlength: [1000, "Remarks cannot exceed 1000 characters"],
+    },
+    communityLinks: {
+      type: communityLinksSchema,
+      default: () => ({}),
     },
     activeRunbookId: {
       type: mongoose.Schema.Types.ObjectId,

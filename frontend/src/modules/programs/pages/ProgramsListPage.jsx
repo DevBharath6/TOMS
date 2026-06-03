@@ -8,6 +8,8 @@ import ErrorState from "@/components/common/ErrorState";
 import { ListPageSkeleton } from "@/components/common/PageSkeleton";
 import TableToolbar from "@/components/tables/TableToolbar";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -20,6 +22,8 @@ import {
   programStatuses,
   programStatusLabels,
 } from "@/modules/programs/constants/programLabels";
+import PermissionGuard from "@/components/common/PermissionGuard";
+import { PERMISSIONS } from "@/constants/rbac";
 import { usePrograms, useProgramFormOptions } from "@/modules/programs/hooks/usePrograms";
 
 export default function ProgramsListPage() {
@@ -28,8 +32,9 @@ export default function ProgramsListPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [clientId, setClientId] = useState("");
+  const [includeArchived, setIncludeArchived] = useState(false);
 
-  const filters = { page, limit: 10, search, status, clientId };
+  const filters = { page, limit: 10, search, status, clientId, includeArchived };
   const { data, isLoading, isError, error, refetch } = usePrograms(filters);
   const { data: formOptions } = useProgramFormOptions();
 
@@ -42,12 +47,14 @@ export default function ProgramsListPage() {
       title="Programs"
       description="Central hub for training delivery and progress"
       actions={
-        <Button asChild>
-          <Link to={ROUTES.PROGRAM_CREATE}>
-            <Plus className="h-4 w-4" />
-            Create program
-          </Link>
-        </Button>
+        <PermissionGuard permission={PERMISSIONS.PROGRAMS_CREATE}>
+          <Button asChild>
+            <Link to={ROUTES.PROGRAM_CREATE}>
+              <Plus className="h-4 w-4" />
+              Create program
+            </Link>
+          </Button>
+        </PermissionGuard>
       }
     >
       <TableToolbar
@@ -86,6 +93,19 @@ export default function ProgramsListPage() {
                 ))}
               </SelectContent>
             </Select>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="includeArchived"
+                checked={includeArchived}
+                onCheckedChange={(v) => {
+                  setPage(1);
+                  setIncludeArchived(Boolean(v));
+                }}
+              />
+              <Label htmlFor="includeArchived" className="text-sm font-normal">
+                Show archived
+              </Label>
+            </div>
           </>
         }
       />
@@ -106,7 +126,7 @@ export default function ProgramsListPage() {
         />
       ) : (
         <>
-          <ProgramsTable programs={programs} />
+          <ProgramsTable programs={programs} onLifecycleChange={() => refetch()} />
 
           {pagination && pagination.totalPages > 1 && (
             <div className="flex items-center justify-between">

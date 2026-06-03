@@ -19,6 +19,21 @@ const organizationSettingsSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    logoPublicId: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    portalBannerUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    portalBannerPublicId: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     primaryThemeColor: {
       type: String,
       trim: true,

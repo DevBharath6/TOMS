@@ -24,7 +24,9 @@ export const getDashboardSummary = async () => {
     pendingLeaves,
   ] = await Promise.all([
     Program.countDocuments({
-      status: { $in: ["planned", "in_progress", "upcoming", "running"] },
+      status: {
+        $in: ["active", "planned", "in_progress", "upcoming", "running", "on_hold"],
+      },
     }),
     Session.countDocuments({ sessionDate: today, status: { $ne: "cancelled" } }),
     Session.countDocuments({

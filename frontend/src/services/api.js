@@ -32,6 +32,7 @@ export const apiRequest = async (endpoint, options = {}) => {
     const error = new Error(data.message || "Request failed");
     error.status = response.status;
     error.errors = data.errors || [];
+    error.data = data.data ?? null;
     throw error;
   }
 

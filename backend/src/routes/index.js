@@ -13,10 +13,13 @@ import leaveRoutes from "../modules/leaves/leave.routes.js";
 import reportsRoutes from "../modules/reports/reports.routes.js";
 import settingsRoutes from "../modules/settings/settings.routes.js";
 import usersRoutes from "../modules/users/users.routes.js";
+import profileRoutes from "../modules/profile/profile.routes.js";
+import publicRoutes from "../modules/public/public.routes.js";
 
 const router = Router();
 
 router.use("/health", healthRoutes);
+router.use("/public", publicRoutes);
 router.use("/auth", authRoutes);
 router.use("/clients", clientRoutes);
 router.use("/programs", programRoutes);
@@ -30,5 +33,6 @@ router.use("/leave-requests", leaveRoutes);
 router.use("/reports", reportsRoutes);
 router.use("/settings", settingsRoutes);
 router.use("/users", usersRoutes);
+router.use("/profile", profileRoutes);
 
 export default router;

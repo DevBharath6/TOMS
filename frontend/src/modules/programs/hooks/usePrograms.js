@@ -9,6 +9,13 @@ import {
   fetchMyPrograms,
   fetchPrograms,
   updateProgram,
+  uploadProgramBanner,
+  removeProgramBanner,
+  activateProgram,
+  holdProgram,
+  completeProgram,
+  archiveProgram,
+  restoreProgram,
 } from "@/modules/programs/services/programService";
 
 export const programKeys = {
@@ -101,6 +108,47 @@ export function useUpdateProgram() {
       queryClient.invalidateQueries({ queryKey: programKeys.detail(program._id) });
       queryClient.invalidateQueries({ queryKey: programKeys.report(program._id) });
       queryClient.invalidateQueries({ queryKey: programKeys.planner(program._id) });
+    },
+  });
+}
+
+const useProgramLifecycleMutation = (fn) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }) => fn(id, body),
+    onSuccess: (program) => {
+      queryClient.invalidateQueries({ queryKey: programKeys.lists() });
+      if (program?._id) {
+        queryClient.invalidateQueries({ queryKey: programKeys.detail(program._id) });
+      }
+    },
+  });
+};
+
+export const useActivateProgram = () => useProgramLifecycleMutation(activateProgram);
+export const useHoldProgram = () => useProgramLifecycleMutation(holdProgram);
+export const useCompleteProgram = () => useProgramLifecycleMutation(completeProgram);
+export const useArchiveProgram = () => useProgramLifecycleMutation(archiveProgram);
+export const useRestoreProgram = () => useProgramLifecycleMutation(restoreProgram);
+
+export function useUploadProgramBanner(programId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file) => uploadProgramBanner(programId, file),
+    onSuccess: (program) => {
+      queryClient.invalidateQueries({ queryKey: programKeys.detail(program._id) });
+      queryClient.invalidateQueries({ queryKey: programKeys.lists() });
+    },
+  });
+}
+
+export function useRemoveProgramBanner(programId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => removeProgramBanner(programId),
+    onSuccess: (program) => {
+      queryClient.invalidateQueries({ queryKey: programKeys.detail(program._id) });
+      queryClient.invalidateQueries({ queryKey: programKeys.lists() });
     },
   });
 }

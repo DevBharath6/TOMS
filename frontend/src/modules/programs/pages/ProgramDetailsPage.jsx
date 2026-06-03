@@ -1,7 +1,14 @@
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Pencil } from "lucide-react";
+import { ArrowLeft, Loader2, MoreHorizontal, Pencil } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import ProgramLifecycleMenu from "@/modules/programs/components/ProgramLifecycleMenu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProgramOverviewTab from "@/modules/programs/components/ProgramOverviewTab";
@@ -9,6 +16,9 @@ import ProgramPlannerTab from "@/modules/programs/components/ProgramPlannerTab";
 import ProgramSessionsTab from "@/modules/programs/components/ProgramSessionsTab";
 import ProgramRunbooksTab from "@/modules/programs/components/ProgramRunbooksTab";
 import HealthBadge from "@/modules/programs/components/HealthBadge";
+import { useAuth } from "@/context/AuthContext";
+import { ROLES } from "@/constants/roles";
+import ProgramBannerCard from "@/modules/programs/components/ProgramBannerCard";
 import { useProgram } from "@/modules/programs/hooks/usePrograms";
 
 function PlaceholderTab({ title, description }) {
@@ -30,7 +40,10 @@ export default function ProgramDetailsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
 
-  const { data: program, isLoading, isError, error } = useProgram(id);
+  const { user } = useAuth();
+  const canManageMedia =
+    user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.OPERATIONS;
+  const { data: program, isLoading, isError, error, refetch } = useProgram(id);
 
   if (isLoading) {
     return (
@@ -93,8 +106,26 @@ export default function ProgramDetailsPage() {
               Edit program
             </Link>
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <ProgramLifecycleMenu
+                programId={program._id}
+                status={program.status}
+                onDone={() => refetch()}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+
+      {canManageMedia && (
+        <ProgramBannerCard programId={program._id} bannerUrl={program.bannerUrl} />
+      )}
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-flex">

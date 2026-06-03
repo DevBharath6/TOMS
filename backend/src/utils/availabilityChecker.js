@@ -8,7 +8,7 @@ import { formatDateKey } from "./programCalculator.js";
 
 import { utcToIstDateKey } from "./sessionTime.js";
 
-import { normalizeProgramStatus } from "./programHealth.js";
+import { normalizeProgramStatus, SCHEDULABLE_PROGRAM_STATUSES } from "./programStatus.js";
 
 import {
 
@@ -20,7 +20,7 @@ import {
 
 
 
-const ACTIVE_PROGRAM_STATUSES = ["planned", "in_progress", "upcoming", "running"];
+const ACTIVE_PROGRAM_STATUSES = SCHEDULABLE_PROGRAM_STATUSES;
 
 
 

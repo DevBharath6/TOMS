@@ -59,3 +59,59 @@ export const getTrainerPrograms = asyncHandler(async (req, res) => {
     data: { programs },
   });
 });
+
+export const getTrainerDeactivationPreview = asyncHandler(async (req, res) => {
+  const preview = await trainerService.getTrainerDeactivationPreview(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: "Deactivation preview",
+    data: preview,
+  });
+});
+
+export const deactivateTrainer = asyncHandler(async (req, res) => {
+  const trainer = await trainerService.deactivateTrainer(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Trainer deactivated successfully",
+    data: { trainer },
+  });
+});
+
+export const reactivateTrainer = asyncHandler(async (req, res) => {
+  const trainer = await trainerService.reactivateTrainer(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Trainer reactivated successfully",
+    data: { trainer },
+  });
+});
+
+export const uploadTrainerPhoto = asyncHandler(async (req, res) => {
+  const trainer = await trainerService.uploadTrainerPhoto(req.params.id, req.file);
+  res.status(200).json({
+    success: true,
+    message: "Trainer photo uploaded",
+    data: { trainer },
+  });
+});
+
+export const removeTrainerPhoto = asyncHandler(async (req, res) => {
+  const trainer = await trainerService.removeTrainerPhoto(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: "Trainer photo removed",
+    data: { trainer },
+  });
+});

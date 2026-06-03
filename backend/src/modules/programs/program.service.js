@@ -2,13 +2,20 @@ import Program from "../../models/Program.model.js";
 import Client from "../../models/Client.model.js";
 import Trainer from "../../models/Trainer.model.js";
 import User from "../../models/User.model.js";
+import { MEDIA_FOLDERS } from "../../constants/mediaFolders.js";
+import {
+  clearCloudinaryImage,
+  replaceCloudinaryImage,
+} from "../../services/mediaUpload.service.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { calculateProgramPlan } from "../../utils/programCalculator.js";
+import { enrichProgramMetrics, normalizeProgramStatus } from "../../utils/programHealth.js";
+import { LEGACY_PROGRAM_STATUS_MAP } from "../../utils/programStatus.js";
 import {
-  enrichProgramMetrics,
-  normalizeProgramStatus,
-  LEGACY_STATUS_MAP,
-} from "../../utils/programHealth.js";
+  applyCommunityLinksToProgram,
+  normalizeCommunityLinks,
+} from "../../utils/communityLinks.js";
+import { syncProgramTrainerRoster } from "../../utils/trainerIds.js";
 
 const generateProgramCode = async () => {
   const count = await Program.countDocuments();
@@ -24,6 +31,10 @@ const populateProgramQuery = (query) =>
     })
     .populate({
       path: "trainerIds",
+      populate: { path: "userId", select: "firstName lastName email" },
+    })
+    .populate({
+      path: "secondaryTrainerIds",
       populate: { path: "userId", select: "firstName lastName email" },
     })
     .populate("createdBy", "firstName lastName email")
@@ -48,21 +59,11 @@ const ensureTrainerProfile = async (trainerOrUserId) => {
   return trainer._id;
 };
 
-const syncTrainerIds = (program, primaryTrainerId) => {
-  const ids = new Set((program.trainerIds || []).map((id) => id.toString()));
-
-  if (primaryTrainerId) {
-    ids.add(primaryTrainerId.toString());
-    program.primaryTrainerId = primaryTrainerId;
-  }
-
-  program.trainerIds = Array.from(ids);
-};
 
 const normalizeStatusFilter = (status) => {
   if (!status) return null;
 
-  const legacyKeys = Object.entries(LEGACY_STATUS_MAP)
+  const legacyKeys = Object.entries(LEGACY_PROGRAM_STATUS_MAP)
     .filter(([, mapped]) => mapped === status)
     .map(([legacy]) => legacy);
 
@@ -156,11 +157,29 @@ export const getMyPrograms = async ({ page, limit, search, status, trainerId }) 
   return getPrograms({ page, limit, search, status, trainerId });
 };
 
-export const getPrograms = async ({ page, limit, search, status, clientId, trainerId }) => {
+export const getPrograms = async ({
+  page,
+  limit,
+  search,
+  status,
+  clientId,
+  trainerId,
+  includeArchived = false,
+}) => {
   const filter = {};
 
   const statusFilter = normalizeStatusFilter(status);
   if (statusFilter) filter.status = statusFilter;
+
+  if (!includeArchived) {
+    const hideArchived = { status: { $nin: ["archived", "cancelled"] } };
+    if (filter.status) {
+      filter.$and = [{ status: filter.status }, hideArchived];
+      delete filter.status;
+    } else {
+      Object.assign(filter, hideArchived);
+    }
+  }
 
   if (clientId) filter.clientId = clientId;
   if (trainerId) {
@@ -279,6 +298,11 @@ export const createProgram = async (data, userId) => {
 
   const primaryTrainerId = await ensureTrainerProfile(data.primaryTrainerId);
   const programCode = await generateProgramCode();
+  const resolvedSecondaries = [];
+  for (const rawId of data.secondaryTrainerIds || []) {
+    const tid = await ensureTrainerProfile(rawId);
+    if (tid) resolvedSecondaries.push(tid);
+  }
 
   const program = new Program({
     programCode,
@@ -289,8 +313,9 @@ export const createProgram = async (data, userId) => {
     studentCount: Number(data.studentCount),
     startDate: new Date(data.startDate),
     endDate: new Date(data.endDate),
-    status: data.status || "planned",
+    status: data.status || "draft",
     remarks: data.remarks?.trim() || "",
+    communityLinks: normalizeCommunityLinks(data.communityLinks),
     createdBy: userId,
     trainerIds: [],
     completedValue: 0,
@@ -301,7 +326,7 @@ export const createProgram = async (data, userId) => {
   });
 
   applyPlanningToProgram(program, data);
-  syncTrainerIds(program, primaryTrainerId);
+  syncProgramTrainerRoster(program, primaryTrainerId, resolvedSecondaries);
 
   enrichProgramMetrics(program);
   await program.save();
@@ -327,8 +352,17 @@ export const updateProgram = async (id, data) => {
   if (data.mode !== undefined) program.mode = data.mode;
   if (data.studentCount !== undefined) program.studentCount = Number(data.studentCount);
   if (data.startDate !== undefined) program.startDate = new Date(data.startDate);
-  if (data.status !== undefined) program.status = data.status;
+  if (data.status !== undefined) {
+    const next = normalizeProgramStatus(data.status);
+    if (next === "archived") {
+      throw new ApiError(400, "Use archive action to archive a program");
+    }
+    program.status = data.status;
+  }
   if (data.remarks !== undefined) program.remarks = data.remarks.trim();
+  if (data.communityLinks !== undefined) {
+    applyCommunityLinksToProgram(program, data.communityLinks);
+  }
 
   const planningTouched =
     data.deliveryUnit !== undefined ||
@@ -359,11 +393,27 @@ export const updateProgram = async (id, data) => {
     program.endDate = new Date(data.endDate);
   }
 
-  if (data.primaryTrainerId !== undefined) {
-    const trainerId = data.primaryTrainerId
-      ? await ensureTrainerProfile(data.primaryTrainerId)
-      : null;
-    syncTrainerIds(program, trainerId);
+  const trainerRosterTouched =
+    data.primaryTrainerId !== undefined || data.secondaryTrainerIds !== undefined;
+
+  if (trainerRosterTouched) {
+    const primaryId =
+      data.primaryTrainerId !== undefined
+        ? data.primaryTrainerId
+          ? await ensureTrainerProfile(data.primaryTrainerId)
+          : null
+        : program.primaryTrainerId;
+
+    let secondaries = program.secondaryTrainerIds || [];
+    if (data.secondaryTrainerIds !== undefined) {
+      secondaries = [];
+      for (const rawId of data.secondaryTrainerIds) {
+        const tid = await ensureTrainerProfile(rawId);
+        if (tid) secondaries.push(tid);
+      }
+    }
+
+    syncProgramTrainerRoster(program, primaryId, secondaries);
   }
 
   enrichProgramMetrics(program);
@@ -380,7 +430,7 @@ export const assignTrainer = async (programId, trainerId) => {
   }
 
   const resolvedTrainerId = await ensureTrainerProfile(trainerId);
-  syncTrainerIds(program, resolvedTrainerId);
+  syncProgramTrainerRoster(program, resolvedTrainerId, program.secondaryTrainerIds || []);
   await program.save();
 
   return populateProgramQuery(Program.findById(program._id)).then(enrichProgramDocument);
@@ -430,4 +480,36 @@ export const getProgramReport = async (id) => {
     status: program.status,
     estimatedCompletionDate: program.estimatedCompletionDate,
   };
+};
+
+export const uploadProgramBanner = async (id, file) => {
+  const program = await Program.findById(id);
+  if (!program) {
+    throw new ApiError(404, "Program not found");
+  }
+
+  const { url, publicId } = await replaceCloudinaryImage(file, {
+    folder: MEDIA_FOLDERS.PROGRAM_BANNER,
+    previousPublicId: program.bannerPublicId,
+  });
+
+  program.bannerUrl = url;
+  program.bannerPublicId = publicId;
+  await program.save();
+
+  return getProgramById(id);
+};
+
+export const removeProgramBanner = async (id) => {
+  const program = await Program.findById(id);
+  if (!program) {
+    throw new ApiError(404, "Program not found");
+  }
+
+  await clearCloudinaryImage(program.bannerPublicId);
+  program.bannerUrl = "";
+  program.bannerPublicId = "";
+  await program.save();
+
+  return getProgramById(id);
 };

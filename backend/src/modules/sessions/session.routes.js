@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as sessionController from "./session.controller.js";
 import {
   validateCancelSession,
+  validateSessionLifecycleBody,
   validateCheckAvailability,
   validateCompleteSession,
   validateCreateSession,
@@ -87,6 +88,29 @@ router.patch(
   validateSessionId,
   validateRescheduleSession,
   sessionController.rescheduleSession
+);
+
+router.get(
+  "/:id/archive-preview",
+  authorize(...sessionWriters),
+  validateSessionId,
+  sessionController.getSessionArchivePreview
+);
+
+router.patch(
+  "/:id/archive",
+  authorize(...sessionWriters),
+  validateSessionId,
+  validateSessionLifecycleBody,
+  sessionController.archiveSession
+);
+
+router.patch(
+  "/:id/restore",
+  authorize(...sessionWriters),
+  validateSessionId,
+  validateSessionLifecycleBody,
+  sessionController.restoreSession
 );
 
 export default router;

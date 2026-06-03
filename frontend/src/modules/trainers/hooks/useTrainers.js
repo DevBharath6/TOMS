@@ -5,7 +5,12 @@ import {
   fetchTrainerPrograms,
   fetchTrainers,
   updateTrainer,
+  deactivateTrainer,
+  reactivateTrainer,
+  uploadTrainerPhoto,
+  removeTrainerPhoto,
 } from "@/modules/trainers/services/trainerService";
+import { toast } from "@/lib/toast";
 
 export const trainerKeys = {
   all: ["trainers"],
@@ -61,5 +66,53 @@ export function useUpdateTrainer() {
       queryClient.invalidateQueries({ queryKey: trainerKeys.detail(trainer._id) });
       queryClient.invalidateQueries({ queryKey: trainerKeys.programs(trainer._id) });
     },
+  });
+}
+
+export function useDeactivateTrainer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deactivateTrainer,
+    onSuccess: (trainer) => {
+      queryClient.invalidateQueries({ queryKey: trainerKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: trainerKeys.detail(trainer._id) });
+    },
+  });
+}
+
+export function useReactivateTrainer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: reactivateTrainer,
+    onSuccess: (trainer) => {
+      queryClient.invalidateQueries({ queryKey: trainerKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: trainerKeys.detail(trainer._id) });
+    },
+  });
+}
+
+export function useUploadTrainerPhoto(trainerId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file) => uploadTrainerPhoto(trainerId, file),
+    onSuccess: (trainer) => {
+      queryClient.invalidateQueries({ queryKey: trainerKeys.detail(trainer._id) });
+      queryClient.invalidateQueries({ queryKey: trainerKeys.lists() });
+      toast.success("Trainer photo updated");
+    },
+    onError: (err) => toast.error(err.message || "Upload failed"),
+  });
+}
+
+export function useRemoveTrainerPhoto(trainerId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => removeTrainerPhoto(trainerId),
+    onSuccess: (trainer) => {
+      queryClient.invalidateQueries({ queryKey: trainerKeys.detail(trainer._id) });
+      queryClient.invalidateQueries({ queryKey: trainerKeys.lists() });
+      toast.success("Trainer photo removed");
+    },
+    onError: (err) => toast.error(err.message || "Remove failed"),
   });
 }

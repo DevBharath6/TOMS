@@ -110,13 +110,22 @@ export const ROLE_PERMISSIONS = {
 
 const permissionSetForRole = (role) => new Set(ROLE_PERMISSIONS[role] ?? []);
 
-export const hasPermission = (role, permission) => {
-  if (!role || !permission) return false;
-  return permissionSetForRole(role).has(permission);
+export const resolveUserRoles = (userOrRole) => {
+  if (!userOrRole) return [];
+  if (typeof userOrRole === "string") return [userOrRole];
+  if (userOrRole.roles?.length) return userOrRole.roles;
+  return userOrRole.role ? [userOrRole.role] : [];
 };
 
-export const hasAnyPermission = (role, permissions) =>
-  permissions.some((perm) => hasPermission(role, perm));
+export const hasPermission = (userOrRole, permission) => {
+  if (!permission) return false;
+  return resolveUserRoles(userOrRole).some((role) =>
+    permissionSetForRole(role).has(permission)
+  );
+};
 
-export const canViewModule = (role, module) =>
-  hasPermission(role, `${module}:${ACTIONS.VIEW}`);
+export const hasAnyPermission = (userOrRole, permissions) =>
+  permissions.some((perm) => hasPermission(userOrRole, perm));
+
+export const canViewModule = (userOrRole, module) =>
+  hasPermission(userOrRole, `${module}:${ACTIONS.VIEW}`);

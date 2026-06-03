@@ -51,6 +51,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    avatarPublicId: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     role: {
       type: String,
       enum: {
@@ -58,6 +68,12 @@ const userSchema = new mongoose.Schema(
         message: `Role must be one of: ${ROLES.join(", ")}`,
       },
       required: [true, "Role is required"],
+    },
+    /** Future multi-role support; defaults to [role] when empty. */
+    roles: {
+      type: [String],
+      enum: ROLES,
+      default: undefined,
     },
     isActive: {
       type: Boolean,
@@ -84,6 +100,16 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ role: 1 });
+
+userSchema.pre("save", function syncRoles(next) {
+  if (!this.roles?.length) {
+    this.roles = this.role ? [this.role] : [];
+  }
+  if (this.isModified("role") && this.role && !this.roles.includes(this.role)) {
+    this.roles = [this.role, ...this.roles.filter((r) => r !== this.role)];
+  }
+  next();
+});
 
 userSchema.pre("save", async function hashPassword(next) {
   if (!this.isModified("password")) {

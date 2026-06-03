@@ -52,6 +52,7 @@ export const ROUTE_ACCESS = {
   [ROUTES.REPORTS]: [...ADMIN_OPS, ROLES.TRAINER],
   [ROUTES.SETTINGS]: [ROLES.SUPER_ADMIN],
   [ROUTES.USERS]: [ROLES.SUPER_ADMIN],
+  [ROUTES.PROFILE]: ALL_ROLES,
   [ROUTES.CHANGE_PASSWORD]: ALL_ROLES,
   [ROUTES.MY_PROGRAMS]: [ROLES.TRAINER],
   [ROUTES.MY_SESSIONS]: [ROLES.TRAINER],
@@ -201,13 +202,14 @@ export const canAccessRoute = (role, path) => {
 /**
  * Navigation items visible to the given role.
  */
-export const getNavigationForRole = (role) => {
+export const getNavigationForRole = (roleOrUser) => {
+  const role = typeof roleOrUser === "string" ? roleOrUser : roleOrUser?.role;
   if (!role) {
     return [];
   }
 
   return NAVIGATION_ITEMS.filter((item) => {
-    if (item.permission) return hasPermission(role, item.permission);
+    if (item.permission) return hasPermission(roleOrUser, item.permission);
     return item.roles?.includes(role);
   });
 };

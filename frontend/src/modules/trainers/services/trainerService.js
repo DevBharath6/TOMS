@@ -1,4 +1,5 @@
 import { apiRequest } from "@/services/api";
+import { uploadImageFile } from "@/services/mediaUpload";
 import { parseSkillsToPayload } from "@/modules/trainers/validations/trainerSchema";
 
 const normalizeFilter = (value) => {
@@ -61,10 +62,41 @@ export const createTrainer = async (values) => {
   return response.data.trainer;
 };
 
+export const fetchTrainerDeactivationPreview = async (id) => {
+  const response = await apiRequest(`/trainers/${id}/deactivation-preview`);
+  return response.data;
+};
+
+export const deactivateTrainer = async ({ id, reason }) => {
+  const response = await apiRequest(`/trainers/${id}/deactivate`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason }),
+  });
+  return response.data.trainer;
+};
+
+export const reactivateTrainer = async ({ id, reason }) => {
+  const response = await apiRequest(`/trainers/${id}/reactivate`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason }),
+  });
+  return response.data.trainer;
+};
+
 export const updateTrainer = async ({ id, values }) => {
   const response = await apiRequest(`/trainers/${id}`, {
     method: "PUT",
     body: JSON.stringify(buildTrainerPayload(values)),
   });
+  return response.data.trainer;
+};
+
+export const uploadTrainerPhoto = async (id, file) => {
+  const response = await uploadImageFile(`/trainers/${id}/photo`, file);
+  return response.data.trainer;
+};
+
+export const removeTrainerPhoto = async (id) => {
+  const response = await apiRequest(`/trainers/${id}/photo`, { method: "DELETE" });
   return response.data.trainer;
 };

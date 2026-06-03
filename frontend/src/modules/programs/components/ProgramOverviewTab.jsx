@@ -11,17 +11,21 @@ import {
   formatDailyAllocation,
   deliveryUnitLabels,
 } from "@/modules/programs/constants/programLabels";
+import ProgramCommunityLinksCard from "@/modules/programs/components/ProgramCommunityLinksCard";
 import RunbookStatusBadge from "@/modules/runbooks/components/RunbookStatusBadge";
 import { formatRunbookDate, trainingLevelLabels } from "@/modules/runbooks/constants/runbookLabels";
 
 const statusVariant = {
-  planned: "secondary",
-  in_progress: "success",
+  draft: "secondary",
+  active: "success",
   on_hold: "warning",
-  delayed: "destructive",
   completed: "outline",
+  archived: "destructive",
+  planned: "success",
+  in_progress: "success",
+  delayed: "success",
   cancelled: "destructive",
-  upcoming: "secondary",
+  upcoming: "success",
   running: "success",
   paused: "warning",
 };
@@ -30,8 +34,15 @@ function formatDate(date) {
   return date ? new Date(date).toLocaleDateString() : "—";
 }
 
+function formatTrainerLabel(trainer) {
+  const user = trainer?.userId;
+  if (user?.firstName) return `${user.firstName} ${user.lastName || ""}`.trim();
+  return trainer?.employeeId || "—";
+}
+
 export default function ProgramOverviewTab({ program }) {
   const trainer = program.primaryTrainerId?.userId;
+  const secondaryTrainers = program.secondaryTrainerIds || [];
   const deliveryUnit = program.deliveryUnit || "hours";
 
   return (
@@ -76,6 +87,12 @@ export default function ProgramOverviewTab({ program }) {
               <p className="text-sm">
                 {trainer ? `${trainer.firstName} ${trainer.lastName}` : "Not assigned"}
               </p>
+              {secondaryTrainers.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Secondary:{" "}
+                  {secondaryTrainers.map((t) => formatTrainerLabel(t)).join(", ")}
+                </p>
+              )}
             </div>
           </div>
           <div className="flex gap-3">
@@ -120,6 +137,8 @@ export default function ProgramOverviewTab({ program }) {
           )}
         </CardContent>
       </Card>
+
+      <ProgramCommunityLinksCard communityLinks={program.communityLinks} />
 
       <Card className="border-border/60 lg:col-span-3">
         <CardHeader>

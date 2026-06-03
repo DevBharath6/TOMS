@@ -19,16 +19,20 @@ import {
 } from "@/components/ui/select";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
+import ImageUpload from "@/components/common/ImageUpload";
 import {
   useOrganizationSettings,
+  useRemoveOrganizationLogo,
+  useRemovePortalBanner,
   useUpdateSettings,
+  useUploadOrganizationLogo,
+  useUploadPortalBanner,
 } from "@/modules/settings/hooks/useSettings";
 
 const DRAFT_KEY = "settings-organization";
 
 const defaultValues = {
   organizationName: "",
-  logoUrl: "",
   primaryThemeColor: "#2563eb",
   timezone: "Asia/Kolkata",
   defaultSessionDurationMinutes: 60,
@@ -41,6 +45,10 @@ const defaultValues = {
 export default function SettingsPage() {
   const { data: settings, isLoading, isError, error, refetch } = useOrganizationSettings();
   const updateMutation = useUpdateSettings();
+  const uploadLogoMutation = useUploadOrganizationLogo();
+  const removeLogoMutation = useRemoveOrganizationLogo();
+  const uploadBannerMutation = useUploadPortalBanner();
+  const removeBannerMutation = useRemovePortalBanner();
 
   const form = useForm({ defaultValues });
   const { register, handleSubmit, reset, formState, watch, setValue } = form;
@@ -61,7 +69,6 @@ export default function SettingsPage() {
     if (!settings) return;
     reset({
       organizationName: settings.organizationName ?? "",
-      logoUrl: settings.logoUrl ?? "",
       primaryThemeColor: settings.primaryThemeColor ?? "#2563eb",
       timezone: settings.timezone ?? "Asia/Kolkata",
       defaultSessionDurationMinutes: settings.defaultSessionDurationMinutes ?? 60,
@@ -127,11 +134,34 @@ export default function SettingsPage() {
 
         <FormSection
           title="Branding"
-          description="Logo and theme applied across the application"
+          description="Logo, student portal banner, and theme applied across the application"
         >
           <div className="space-y-2">
-            <Label htmlFor="logoUrl">Logo URL</Label>
-            <Input id="logoUrl" placeholder="https://…" {...register("logoUrl")} />
+            <Label>Organization logo</Label>
+            <ImageUpload
+              imageUrl={settings?.logoUrl}
+              alt="Organization logo"
+              uploadLabel="Upload logo"
+              onUpload={(file) => uploadLogoMutation.mutateAsync(file)}
+              onRemove={() => removeLogoMutation.mutateAsync()}
+              isUploading={uploadLogoMutation.isPending}
+              isRemoving={removeLogoMutation.isPending}
+              previewClassName="h-16 max-w-[200px] rounded-md border object-contain bg-background p-1"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Student portal banner</Label>
+            <ImageUpload
+              imageUrl={settings?.portalBannerUrl}
+              alt="Student portal banner"
+              uploadLabel="Upload banner"
+              description="Wide banner for the future student portal (JPEG, PNG, WebP, or GIF — max 5 MB)"
+              onUpload={(file) => uploadBannerMutation.mutateAsync(file)}
+              onRemove={() => removeBannerMutation.mutateAsync()}
+              isUploading={uploadBannerMutation.isPending}
+              isRemoving={removeBannerMutation.isPending}
+              previewClassName="h-20 w-full max-w-md rounded-md border object-cover"
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="primaryThemeColor">Primary theme color</Label>

@@ -2,15 +2,44 @@ export const programModes = ["online", "offline", "hybrid"];
 
 export const deliveryUnits = ["hours", "days", "months"];
 export const sessionFrequencies = ["daily", "weekdays", "alternate_days", "custom"];
+
+/** Canonical program lifecycle statuses (Phase A). */
 export const programStatuses = [
-  "planned",
-  "in_progress",
+  "draft",
+  "active",
   "on_hold",
-  "delayed",
   "completed",
-  "cancelled",
+  "archived",
 ];
+
 export const programHealthStatuses = ["healthy", "at_risk", "delayed"];
+
+export const communityLinkFields = [
+  {
+    key: "whatsapp",
+    label: "WhatsApp",
+    placeholder: "https://chat.whatsapp.com/…",
+    hint: "Group or community invite link",
+  },
+  {
+    key: "telegram",
+    label: "Telegram",
+    placeholder: "https://t.me/…",
+    hint: "Channel or group link",
+  },
+  {
+    key: "discord",
+    label: "Discord",
+    placeholder: "https://discord.gg/…",
+    hint: "Server invite link",
+  },
+];
+
+export const defaultCommunityLinks = {
+  whatsapp: "",
+  telegram: "",
+  discord: "",
+};
 
 export const defaultWorkingDays = {
   monday: true,
@@ -46,18 +75,39 @@ export const sessionFrequencyLabels = {
 };
 
 export const programStatusLabels = {
-  planned: "Planned",
-  in_progress: "In progress",
+  draft: "Draft",
+  active: "Active",
   on_hold: "On hold",
-  delayed: "Delayed",
   completed: "Completed",
-  cancelled: "Cancelled",
+  archived: "Archived",
+  // Legacy display
+  planned: "Active",
+  in_progress: "Active",
+  delayed: "Active",
+  cancelled: "Archived",
+  upcoming: "Active",
+  running: "Active",
+  paused: "On hold",
 };
 
 export const programHealthLabels = {
   healthy: "Healthy",
   at_risk: "At risk",
   delayed: "Delayed",
+};
+
+/** Map API/legacy status to canonical for UI logic. */
+export const normalizeProgramStatusLabel = (status) => {
+  const map = {
+    planned: "active",
+    in_progress: "active",
+    delayed: "active",
+    upcoming: "active",
+    running: "active",
+    paused: "on_hold",
+    cancelled: "archived",
+  };
+  return map[status] || status || "draft";
 };
 
 export const formatCommitment = (value, unit) => {
